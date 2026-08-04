@@ -1,0 +1,24 @@
+{{#get "posts" filter="tag:-[photography,video,hash-photography,hash-video]" limit="7" include="authors,tags" as |writing|}}
+    {{#match writing.length ">" 1}}
+        <section class="gh-home-writing gh-outer">
+            <div class="gh-home-writing-inner gh-inner">
+                <header class="gh-home-section-header">
+                    <h2 class="gh-home-section-title is-title">{{t "Recent Writing"}}</h2>
+                    <a class="gh-home-section-more" href="{{@site.url}}/writing/">
+                        {{t "See all"}} {{> "icons/arrow"}}
+                    </a>
+                </header>
+                <ul class="gh-home-writing-list">
+                    {{#foreach writing from="2" limit="6"}}
+                        <li class="gh-home-writing-item">
+                            <a class="gh-home-writing-link" href="{{url}}">
+                                <time class="gh-home-writing-date" datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMMM YYYY"}}</time>
+                                <h3 class="gh-home-writing-title is-title">{{title}}</h3>
+                            </a>
+                        </li>
+                    {{/foreach}}
+                </ul>
+            </div>
+        </section>
+    {{/match}}
+{{/get}}

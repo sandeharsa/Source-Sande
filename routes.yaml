@@ -1,0 +1,18 @@
+routes:
+  # Paginated writing archive. Uses controller: channel (not a collection) so
+  # posts keep their existing /{slug}/ permalinks — a second collection would
+  # take ownership of these posts and rewrite their URLs.
+  # Filter mirrors partials/components/home-writing.hbs.
+  /writing/:
+    controller: channel
+    filter: 'tag:-[photography,video,hash-photography,hash-video]'
+    template: writing
+
+collections:
+  /:
+    permalink: /{slug}/
+    template: index
+
+taxonomies:
+  tag: /tag/{slug}/
+  author: /author/{slug}/
