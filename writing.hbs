@@ -1,0 +1,14 @@
+{{!< default}}
+{{!-- Full paginated writing archive; used by /writing/ via routes.yaml --}}
+
+<main class="gh-main gh-outer">
+    <section class="gh-archive gh-inner">
+        <div class="gh-archive-inner">
+            <header class="gh-archive-wrapper">
+                <h1 class="gh-article-title is-title">{{t "Writing"}}</h1>
+            </header>
+        </div>
+    </section>
+
+    {{> "components/post-list" feed="archive" postFeedStyle=@custom.post_feed_style showTitle=false showSidebar=false}}
+</main>

@@ -1,0 +1,18 @@
+<section class="gh-home-bio gh-outer">
+    <div class="gh-home-bio-inner gh-inner">
+        {{#if @site.logo}}
+            <img class="gh-home-bio-avatar" src="{{img_url @site.logo size="s"}}" alt="{{@site.title}}">
+        {{else}}
+            {{#if @site.icon}}
+                <img class="gh-home-bio-avatar" src="{{img_url @site.icon size="s"}}" alt="{{@site.title}}">
+            {{/if}}
+        {{/if}}
+        <div class="gh-home-bio-text is-body">
+            {{#if @custom.about_bio}}
+                {{@custom.about_bio}}
+            {{else}}
+                {{@site.description}}
+            {{/if}}
+        </div>
+    </div>
+</section>

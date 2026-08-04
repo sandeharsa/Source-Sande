@@ -1,5 +1,5 @@
 {
-    "name": "source",
+    "name": "source-sande",
     "description": "A default theme for the Ghost publishing platform",
     "demo": "https://source.ghost.io",
     "version": "1.7.1",
@@ -13,9 +13,12 @@
         "zip": "gulp zip",
         "build": "gulp build",
         "test": "gscan .",
-        "test:ci": "gscan --fatal --verbose .",
+        "test:ci": "pnpm verify",
+        "preverify": "pnpm zip",
+        "verify": "node scripts/deploy-theme.mjs verify",
+        "predeploy": "pnpm zip",
+        "deploy": "node scripts/deploy-theme.mjs upload-theme && node scripts/deploy-theme.mjs activate-theme",
         "pretest": "pnpm zip",
-        "pretest:ci": "pnpm zip",
         "preship": "pnpm test",
         "ship": "STATUS=$(git status --porcelain); echo $STATUS; if [ -z \"$STATUS\" ]; then pnpm version && git push --follow-tags; else echo \"Uncommitted changes found.\" && exit 1; fi",
         "postship": "git fetch && gulp release"
@@ -148,19 +151,6 @@
                 "default": "Landing",
                 "group": "homepage"
             },
-            "header_text": {
-                "type": "text",
-                "group": "homepage",
-                "description": "Defaults to site description when empty",
-                "visibility": "header_style:[Landing, Search]"
-            },
-            "background_image": {
-                "type": "boolean",
-                "default": true,
-                "description": "Use the publication cover set on the Brand tab as your background",
-                "group": "homepage",
-                "visibility": "header_style:[Landing, Search]"
-            },
             "show_featured_posts": {
                 "type": "boolean",
                 "default": false,
@@ -195,6 +185,11 @@
             "show_publication_info_sidebar": {
                 "type": "boolean",
                 "default": false,
+                "group": "homepage"
+            },
+            "about_bio": {
+                "type": "text",
+                "description": "Short bio shown under the homepage hero. Defaults to site description when empty.",
                 "group": "homepage"
             },
             "show_post_metadata": {

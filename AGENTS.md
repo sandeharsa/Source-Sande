@@ -1,8 +1,20 @@
 # AGENTS.md
 
+## Read this first
+
+**Before making any change, read the "Theme Specification" section at the top of [README.md](README.md).** It is the authoritative record of how this theme deviates from upstream Ghost Source, and it documents constraints that are not discoverable from the code alone. If your change alters anything described there, update that section in the same commit.
+
+Non-obvious constraints that have already caused breakage — do not rediscover these the hard way:
+
+- **`gscan --fatal` is not a gate.** It exits 0 on `level: "error"` / `fatal: false` findings. Gate with `pnpm verify`. See README §8.
+- **Every `config.custom` setting must be referenced from a *reachable* template.** A reference inside an orphaned partial does not count. See README §6.
+- **`routes.yaml` cannot be uploaded via the Admin API** (403); it is a manual step in Ghost Admin. See README §5.
+- **`/writing/` must stay a `channel`, not a `collection`** — a collection rewrites existing post permalinks. See README §5.
+- **The writing filter is duplicated** in `home-writing.hbs` and `routes.yaml`; change both. See README §2.
+
 ## Scope
 
-This repository is the default Ghost theme. Keep changes focused on theme source, generated assets, CI, and repo-level metadata for this repository.
+This repository is a customised fork of the default Ghost theme. Keep changes focused on theme source, generated assets, CI, and repo-level metadata for this repository.
 
 ## Commands
 
@@ -11,15 +23,16 @@ Use pnpm for this repo.
 ```bash
 pnpm install --frozen-lockfile
 pnpm dev
-pnpm test:ci
+pnpm verify
 pnpm zip
 ```
 
-Run the test command before opening a PR when theme files, generated assets, dependencies, or CI change.
+Run `pnpm verify` before opening a PR when theme files, generated assets, dependencies, or CI change. It must exit 0.
 
 ## Boundaries
 
 - Edit source CSS, JavaScript, Handlebars templates, partials, and package metadata intentionally.
 - Keep generated assets/built/ files in sync when source assets change and the repo tracks those outputs.
 - Do not commit node_modules/, local Ghost content, generated zip files outside tracked release expectations, or secrets.
+- `.env` holds the Ghost Admin API key and is gitignored. Never commit it, never print its contents, and never paste the key into an agent transcript — read it only from inside a script.
 - Repo settings, descriptions, and branch rules belong on the GitHub repository; internal clean-repos metadata stays in TryGhost/cleanrepos.

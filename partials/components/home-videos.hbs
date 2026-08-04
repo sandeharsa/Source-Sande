@@ -1,0 +1,37 @@
+{{#get "posts" filter="tag:video" limit="2" include="tags" as |videos|}}
+    {{#match videos.length ">" 0}}
+        <section class="gh-home-video gh-outer">
+            <div class="gh-home-video-inner gh-inner">
+                <header class="gh-home-section-header">
+                    <h2 class="gh-home-section-title is-title">{{t "Recent Video Work"}}</h2>
+                    <a class="gh-home-section-more" href="{{@site.url}}/tag/video/">
+                        {{t "See all"}} {{> "icons/arrow"}}
+                    </a>
+                </header>
+                <div class="gh-home-video-grid">
+                    {{#foreach videos}}
+                        <a class="gh-home-video-tile" href="{{url}}">
+                            <div class="gh-home-video-thumb-wrap">
+                                {{#if feature_image}}
+                                    <img class="gh-home-video-thumb"
+                                        src="{{img_url feature_image size="l"}}"
+                                        srcset="{{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 960w"
+                                        sizes="(max-width: 767px) 100vw, 50vw"
+                                        loading="lazy"
+                                        alt="{{title}}">
+                                {{/if}}
+                                <span class="gh-home-video-play" aria-hidden="true"></span>
+                            </div>
+                            <div class="gh-home-video-meta">
+                                <h3 class="gh-home-video-title is-title">{{title}}</h3>
+                                {{#if custom_excerpt}}
+                                    <p class="gh-home-video-excerpt is-body">{{custom_excerpt}}</p>
+                                {{/if}}
+                            </div>
+                        </a>
+                    {{/foreach}}
+                </div>
+            </div>
+        </section>
+    {{/match}}
+{{/get}}
