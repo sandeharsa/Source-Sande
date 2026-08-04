@@ -27,6 +27,8 @@ Post segmentation is tag-driven. There is no separate content type.
 | `video` | Video |
 | *(neither)* | Writing |
 
+Photography is no longer published as posts — the homepage grid and `/jpeg/` are galleries authored in the editor (§3). The `photography` tag stays in the writing filter so that any surviving or future photo *post* is still kept out of the writing feed.
+
 **Canonical writing filter:**
 
 ```
@@ -52,12 +54,26 @@ Also matches both tag forms, so that a post tagged `#video` is neither writing n
 | `components/home-hero.hbs` | Lead writing post | latest 1, writing filter | — |
 | `components/home-bio.hbs` | Short bio block | `@custom.about_bio` | — |
 | `components/home-writing.hbs` | Writing list | latest 7, writing filter | `/txt/` |
-| `components/home-photography.hbs` | Photography grid | latest 15, `tag:photography` | `/jpeg/` |
+| `components/home-photography.hbs` | Photography grid | content of the `home-jpeg` page | `/jpeg/` |
 | `components/home-videos.hbs` | Video block | latest 2, video filter | `/mov/` |
 
 The hero is a **two-column** block — feature image left, tag/reading-time, title and excerpt right. It collapses to one column below 768px and, via `.is-textonly`, whenever the lead post has no feature image.
 
 `/jpeg/` is an ordinary Ghost **page**, not a route defined here — see §5.
+
+### The editable photo grid
+
+Photography is **not** tag-driven. `home-photography.hbs` renders the entire content of the page with slug **`home-jpeg`**, so the photos are chosen in the Ghost editor and changing them needs no deploy.
+
+| Constraint | Detail |
+| --- | --- |
+| Why a page | Ghost **snippets are editor-only** — no snippet data reaches the theme or the Content API. A page is the smallest unit a theme can read. |
+| Why a dedicated page | Rendering `/jpeg/` itself would pull in every gallery on it, forcing the section to be trimmed back to one card in CSS *and* JS — the lightbox walks sibling gallery cards, so hiding them is not enough. A page holding only what belongs on the homepage removes that problem. |
+| If the page is missing | `{{#get}}` returns nothing and the section does not render at all. |
+| Gallery layout | Supplied by Ghost's `cards.min.css`, which ships on every page (`card_assets: true`). The theme adds only `object-fit: cover` — Ghost 6 renders gallery images **without** the per-image flex ratios its row layout assumes, so a row mixing portrait and landscape stretches the landscape images to a shared height. The same distortion is visible on `/jpeg/` itself, which the theme does not currently correct. |
+| Lightbox | `default.hbs` includes `lightbox.hbs` for `home` as well as `post, page`; `main.js` binds PhotoSwipe to `.kg-gallery-image > img` document-wide, so it needs no extra wiring. |
+
+**HTML cards cannot carry dynamic content.** Ghost's `renderHtmlNode` emits the card's markup verbatim inside `<!--kg-card-begin: html-->` — it is never passed through Handlebars, so theme helpers written into an HTML card render as literal text. Ghost 6 also has no Collection card (leftover CSS ships at `core/frontend/src/cards/css/collection.css`, but there is no matching node or renderer). Any homepage list that must stay in sync with published posts therefore has to live in a template, not in the editor.
 
 ## 4. Templates
 

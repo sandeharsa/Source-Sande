@@ -1,5 +1,11 @@
-{{#get "posts" filter="tag:photography" limit="15" include="tags" as |photos|}}
-    {{#match photos.length ">" 0}}
+{{!-- The photo grid is authored in Ghost, not in this theme: it renders the
+whole content of the page with slug "home-jpeg". Put a gallery card there (the
+saved snippet) and it shows up here — changing the photos needs no deploy.
+
+Ghost snippets exist only in the editor, so a theme cannot reference one
+directly; a page is the smallest unit the theme API can read. --}}
+{{#get "pages" filter="slug:home-jpeg" limit="1" as |featured|}}
+    {{#foreach featured}}
         <section class="gh-home-photo gh-outer">
             <div class="gh-home-photo-inner gh-inner">
                 <header class="gh-home-section-header">
@@ -8,21 +14,10 @@
                         {{t "See all"}} {{> "icons/arrow"}}
                     </a>
                 </header>
-                <div class="gh-home-photo-grid">
-                    {{#foreach photos}}
-                        <a class="gh-home-photo-tile{{#has tag="#portrait"}} is-portrait{{/has}}{{#has tag="#landscape"}} is-landscape{{/has}}{{#has tag="#square"}} is-square{{/has}}" href="{{url}}">
-                            {{#if feature_image}}
-                                <img class="gh-home-photo-image"
-                                    src="{{img_url feature_image size="l"}}"
-                                    srcset="{{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 960w"
-                                    sizes="(max-width: 479px) 100vw, (max-width: 767px) 50vw, 33vw"
-                                    loading="lazy"
-                                    alt="{{title}}">
-                            {{/if}}
-                        </a>
-                    {{/foreach}}
+                <div class="gh-home-photo-gallery">
+                    {{content}}
                 </div>
             </div>
         </section>
-    {{/match}}
+    {{/foreach}}
 {{/get}}

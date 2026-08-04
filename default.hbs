@@ -59,7 +59,8 @@
     
 </div>
 
-{{#is "post, page"}}
+{{!-- "home" is included for the photo grid, which renders gallery cards. --}}
+{{#is "post, page, home"}}
     {{> "lightbox"}}
 {{/is}}
 

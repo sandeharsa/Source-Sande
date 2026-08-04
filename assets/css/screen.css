@@ -3341,55 +3341,14 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
 /* 22.5. Photography grid
 /* ---------------------------------------------------------- */
 
-.gh-home-photo-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-}
+/* The grid is whatever the "home-jpeg" page contains — normally one gallery
+   card, laid out by Ghost's own card CSS. */
 
-.gh-home-photo-tile {
-    display: block;
-    position: relative;
-    overflow: hidden;
-    background: var(--color-lighter-gray);
-    aspect-ratio: 1 / 1;
-    border-radius: 2px;
-}
-
-.gh-home-photo-tile.is-landscape {
-    aspect-ratio: 3 / 2;
-}
-
-.gh-home-photo-tile.is-portrait {
-    aspect-ratio: 2 / 3;
-}
-
-.gh-home-photo-tile.is-square {
-    aspect-ratio: 1 / 1;
-}
-
-.gh-home-photo-image {
-    width: 100%;
-    height: 100%;
+/* Ghost 6 renders gallery images without the per-image flex ratios its row
+   layout assumes, so a row mixing portrait and landscape stretches the
+   landscape ones to a shared height. Crop to fill instead of distorting. */
+.gh-home-photo-gallery .kg-gallery-image img {
     object-fit: cover;
-    display: block;
-    transition: transform 0.4s ease;
-}
-
-.gh-home-photo-tile:hover .gh-home-photo-image {
-    transform: scale(1.03);
-}
-
-@media (max-width: 767px) {
-    .gh-home-photo-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (max-width: 479px) {
-    .gh-home-photo-grid {
-        grid-template-columns: 1fr;
-    }
 }
 
 
