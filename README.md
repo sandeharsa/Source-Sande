@@ -35,57 +35,108 @@ tag:-[photography,video,hash-photography,hash-video]
 
 Both the public (`photography`) and internal (`hash-photography`) tag forms must be excluded. This filter is duplicated in two places — `partials/components/home-writing.hbs` and `routes.yaml`. **Changing one requires changing the other.**
 
+**Canonical video filter:**
+
+```
+tag:[video,hash-video]
+```
+
+Also matches both tag forms, so that a post tagged `#video` is neither writing nor missing from the video archive. Duplicated in `partials/components/home-videos.hbs` and `routes.yaml` — **change both.**
+
 ## 3. Homepage composition
 
 `home.hbs` no longer uses the stock site header or post feed. It composes five partials:
 
-| Partial | Purpose | Query |
-| --- | --- | --- |
-| `components/home-hero.hbs` | Lead writing post | latest 1, writing filter |
-| `components/home-bio.hbs` | Short bio block | `@custom.about_bio` |
-| `components/home-writing.hbs` | Writing list | latest 7, writing filter |
-| `components/home-photography.hbs` | Photography grid | latest 15, `tag:photography` |
-| `components/home-videos.hbs` | Video block | latest 2, `tag:video` |
+| Partial | Purpose | Query | "See all" target |
+| --- | --- | --- | --- |
+| `components/home-hero.hbs` | Lead writing post | latest 1, writing filter | — |
+| `components/home-bio.hbs` | Short bio block | `@custom.about_bio` | — |
+| `components/home-writing.hbs` | Writing list | latest 7, writing filter | `/txt/` |
+| `components/home-photography.hbs` | Photography grid | latest 15, `tag:photography` | `/jpeg/` |
+| `components/home-videos.hbs` | Video block | latest 2, video filter | `/mov/` |
+
+The hero is a **two-column** block — feature image left, tag/reading-time, title and excerpt right. It collapses to one column below 768px and, via `.is-textonly`, whenever the lead post has no feature image.
+
+`/jpeg/` is an ordinary Ghost **page**, not a route defined here — see §5.
 
 ## 4. Templates
 
 | Template | Route | Notes |
 | --- | --- | --- |
-| `writing.hbs` | `/writing/` | Full paginated writing archive. Renders `components/post-list` with `feed="archive"`, which iterates `posts` and reads `pagination` — it therefore **requires a paginated post context** and will not work as a plain route. |
+| `txt.hbs` | `/txt/` | Full paginated writing archive. |
+| `mov.hbs` | `/mov/` | Full paginated video archive. |
 
-## 5. Routing
+Both render `components/post-list` with `feed="archive"`, which iterates `posts` and reads `pagination` — they therefore **require a paginated post context** and will not work as plain routes.
 
-`routes.yaml` defines `/writing/` as a **channel**:
+## 5. URL scheme
+
+Section slugs are file-extension shorthand. Two are theme routes, two are ordinary Ghost pages:
+
+| Slug | Section | Provided by |
+| --- | --- | --- |
+| `/jpeg/` | Images | Ghost page |
+| `/txt/` | Writing | `routes.yaml` channel + `txt.hbs` |
+| `/mov/` | Video | `routes.yaml` channel + `mov.hbs` |
+| `/readme/` | About | Ghost page |
+
+Do not add a `/jpeg/` or `/readme/` route — a route and a page at the same path collide, and the route wins, hiding the page.
+
+`routes.yaml` defines both archives as **channels**:
 
 ```yaml
 routes:
-  /writing/:
+  /txt/:
     controller: channel
     filter: 'tag:-[photography,video,hash-photography,hash-video]'
-    template: writing
+    template: txt
+  /mov/:
+    controller: channel
+    filter: 'tag:[video,hash-video]'
+    template: mov
 ```
 
 | Constraint | Detail |
 | --- | --- |
-| Channel, not collection | A second **collection** takes permalink ownership of every post it matches and rewrites those post URLs. A **channel** supplies the paginated context `writing.hbs` needs while leaving existing `/{slug}/` permalinks untouched. Do not convert this to a collection. |
+| Channel, not collection | A second **collection** takes permalink ownership of every post it matches and rewrites those post URLs. A **channel** supplies the paginated context `txt.hbs` and `mov.hbs` need while leaving existing `/{slug}/` permalinks untouched. Do not convert these to collections. |
 | Upload is manual | `routes.yaml` **cannot** be uploaded through the Admin API. `POST /ghost/api/admin/settings/routes/yaml/` returns `403 NoPermissionError` for API-token auth; the endpoint requires a logged-in Owner/Admin session. `GET` on the same endpoint *does* work with a token. |
 | Where to upload | Ghost Admin → Settings → Advanced → Labs → Routes |
-| Failure mode | Until `routes.yaml` is uploaded, `/writing/` returns 404 even though the template ships in the theme. |
+| Failure mode | Until `routes.yaml` is uploaded, `/txt/` and `/mov/` return 404 even though the templates ship in the theme. Uploading the theme does **not** upload routes. |
 
-## 6. Custom settings
+## 6. Site chrome
 
-**Removed from `config.custom`:** `header_text`, `background_image`.
+This site has **no members/subscribe flow in the theme**. There is no signup form, no Sign in / Subscribe button, and no search toggle in any reachable template.
 
-Both were reachable only from `partials/components/header-content.hbs`, which is reachable only from `partials/components/header.hbs`, which no template includes since the homepage rewrite. They rendered nothing regardless of their configured value.
+| Region | Contents |
+| --- | --- |
+| Header (`components/navigation.hbs`) | Nav menu left, site title hard right. Fixed layout class `is-right-logo`. Burger menu below 768px, where the title moves left and the burger sits right. |
+| Footer (`components/footer.hbs`) | One bar: social links left, site title right. Nothing in the middle — no signup block, no secondary nav, no "Powered by Ghost". |
+
+`partials/search-toggle.hbs` still ships but is no longer included anywhere; Ghost's search remains reachable at `#/search`.
+
+Removing the members markup is what forces the `config.custom` deletions in §7 — the settings that fed it no longer have a reachable reference.
+
+## 7. Custom settings
+
+**Removed from `config.custom`:**
+
+| Setting | Why |
+| --- | --- |
+| `header_text`, `background_image` | Reachable only from `partials/components/header-content.hbs` → `partials/components/header.hbs`, which no template includes since the homepage rewrite. |
+| `navigation_layout` | The three upstream layouts (logo left / middle / stacked) were replaced by the single fixed right-aligned title in §6. `default.hbs` no longer passes `navigationLayout`. |
+| `signup_heading`, `signup_subheading` | Fed only the footer signup block and `components/cta.hbs`, both removed. |
 
 | Rule | Detail |
 | --- | --- |
 | Reachability | gscan resolves a custom setting as "used" only if it is referenced from a template **reachable from a real entry template**. A reference inside an orphaned partial does not count. |
 | Consequence | Every entry in `config.custom` must be referenced from a reachable template, or the theme fails validation with `GS100-NO-UNUSED-CUSTOM-THEME-SETTING`. |
 
-**Known orphans (still shipped, currently unreferenced):** `partials/components/header.hbs`, `partials/components/header-content.hbs`. Retained deliberately; delete them only alongside `show_featured_posts`, which they also reference.
+**Deleted partial:** `components/cta.hbs`. It referenced `signup_heading` / `signup_subheading`, so leaving it would have pointed at settings no longer declared.
 
-## 7. Deployment tooling
+**Known orphans (still shipped, currently unreferenced):** `partials/components/header.hbs`, `partials/components/header-content.hbs`, `partials/components/featured.hbs`, `partials/search-toggle.hbs`, `partials/email-subscription.hbs`. Retained deliberately.
+
+`email-subscription.hbs` has no reachable caller left, but `header-content.hbs` still includes it — deleting it would leave that orphan with a broken `{{> }}`, which gscan does not catch because it never traverses orphans. Delete this whole orphan tree together or not at all.
+
+## 8. Deployment tooling
 
 `scripts/deploy-theme.mjs` — no runtime dependencies beyond `gscan`; uses Node's built-in `fetch` and `crypto` to sign a short-lived (5 min) Ghost Admin JWT.
 
@@ -106,7 +157,7 @@ Both were reachable only from `partials/components/header-content.hbs`, which is
 | Key format | `id:secret` — two hex strings joined by one colon. This is the **Admin** API key, not the Content API key and not a staff token. |
 | Handling | Never commit `.env`, never echo the key into logs or terminal output, never paste it into an agent transcript. Read it only from within a script. |
 
-## 8. Validation gate
+## 9. Validation gate
 
 > **Do not gate on `gscan --fatal`.** It exits **0** for findings with `level: "error"` and `fatal: false` — which includes `GS100-NO-UNUSED-CUSTOM-THEME-SETTING`. A `--fatal`-based gate reports success while shipping a theme that Ghost flags as broken on activation. This was verified by injecting a known-bad setting.
 

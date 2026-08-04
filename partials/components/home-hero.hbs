@@ -2,26 +2,32 @@
     {{#foreach hero}}
         <section class="gh-home-hero gh-outer">
             <div class="gh-home-hero-inner gh-inner">
-                <a class="gh-home-hero-link" href="{{url}}">
+                {{!-- Two columns: image left, title and text right. Collapses to a
+                single column below 768px, and when the post has no feature image. --}}
+                <a class="gh-home-hero-link{{#unless feature_image}} is-textonly{{/unless}}" href="{{url}}">
                     {{#if feature_image}}
-                        <img class="gh-home-hero-image"
-                            src="{{img_url feature_image size="xl"}}"
-                            srcset="{{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 960w, {{img_url feature_image size="xl"}} 1200w"
-                            sizes="(max-width: 767px) calc(100vw - 40px), min(1200px, 100vw - 8vmin)"
-                            alt="{{title}}">
+                        <div class="gh-home-hero-media">
+                            <img class="gh-home-hero-image"
+                                src="{{img_url feature_image size="l"}}"
+                                srcset="{{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 960w, {{img_url feature_image size="xl"}} 1200w"
+                                sizes="(max-width: 767px) calc(100vw - 40px), min(600px, 50vw)"
+                                alt="{{title}}">
+                        </div>
                     {{/if}}
-                    <div class="gh-home-hero-meta">
-                        {{#if primary_tag}}
-                            <span class="gh-home-hero-tag">{{primary_tag.name}}</span>
-                        {{/if}}
-                        {{#if reading_time}}
-                            <span class="gh-home-hero-read">{{reading_time minute=(t "1 min read") minutes=(t "% min read")}}</span>
+                    <div class="gh-home-hero-body">
+                        <div class="gh-home-hero-meta">
+                            {{#if primary_tag}}
+                                <span class="gh-home-hero-tag">{{primary_tag.name}}</span>
+                            {{/if}}
+                            {{#if reading_time}}
+                                <span class="gh-home-hero-read">{{reading_time minute=(t "1 min read") minutes=(t "% min read")}}</span>
+                            {{/if}}
+                        </div>
+                        <h1 class="gh-home-hero-title is-title">{{title}}</h1>
+                        {{#if custom_excerpt}}
+                            <p class="gh-home-hero-excerpt is-body">{{custom_excerpt}}</p>
                         {{/if}}
                     </div>
-                    <h1 class="gh-home-hero-title is-title">{{title}}</h1>
-                    {{#if custom_excerpt}}
-                        <p class="gh-home-hero-excerpt is-body">{{custom_excerpt}}</p>
-                    {{/if}}
                 </a>
             </div>
         </section>

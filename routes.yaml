@@ -1,12 +1,20 @@
 routes:
-  # Paginated writing archive. Uses controller: channel (not a collection) so
-  # posts keep their existing /{slug}/ permalinks — a second collection would
-  # take ownership of these posts and rewrite their URLs.
-  # Filter mirrors partials/components/home-writing.hbs.
-  /writing/:
+  # Paginated archives. Both use controller: channel (not a collection) so posts
+  # keep their existing /{slug}/ permalinks — a second collection would take
+  # ownership of these posts and rewrite their URLs.
+  # Filters mirror partials/components/home-writing.hbs and home-videos.hbs.
+
+  # Writing.
+  /txt/:
     controller: channel
     filter: 'tag:-[photography,video,hash-photography,hash-video]'
-    template: writing
+    template: txt
+
+  # Video.
+  /mov/:
+    controller: channel
+    filter: 'tag:[video,hash-video]'
+    template: mov
 
 collections:
   /:
