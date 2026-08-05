@@ -110,6 +110,8 @@ It renders `components/post-list` with `feed="archive"`, which iterates `posts` 
 
 `mov.hbs` and the `/mov/` route were **removed**: with video sourced from YouTube there is no video post type left for an archive to list (§2).
 
+**`post.hbs` renders neither the excerpt nor the feature image.** Both duplicated what followed them — the excerpt restates the opening paragraph, and the feature image is normally the post's own first image — so the header is tag, title, then author, date, reading time and share. `custom_excerpt` and `feature_image` are untouched as data and still drive cards, feeds and social previews; `partials/feature-image.hbs` is still used by `page.hbs` and `tag.hbs`, so it is not an orphan.
+
 ## 5. URL scheme
 
 Section slugs are file-extension shorthand. One is a theme route, two are ordinary Ghost pages:
