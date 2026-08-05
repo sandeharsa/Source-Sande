@@ -3210,39 +3210,43 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
 /* 22.2. Bio
 /* ---------------------------------------------------------- */
 
-.gh-home-bio-inner {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    max-width: 820px;
+.gh-home-bio-content {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: clamp(24px, 3vw, 40px);
+    align-items: start;
+    max-width: 900px;
 }
 
-.gh-home-bio-avatar {
-    flex: 0 0 auto;
-    width: 96px;
-    height: 96px;
-    border-radius: 50%;
+/* No photo set — the text spans the full width. */
+.gh-home-bio-content.is-textonly {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.gh-home-bio-photo {
+    width: 220px;
+    height: 220px;
     object-fit: cover;
+    border-radius: 4px;
     background: var(--color-lighter-gray);
 }
 
 .gh-home-bio-text {
-    font-size: 1.7rem;
-    line-height: 1.55;
+    font-size: 1.8rem;
+    line-height: 1.5;
     color: var(--color-primary-text);
     margin: 0;
 }
 
 @media (max-width: 599px) {
-    .gh-home-bio-inner {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 16px;
+    .gh-home-bio-content {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
     }
 
-    .gh-home-bio-avatar {
-        width: 80px;
-        height: 80px;
+    .gh-home-bio-photo {
+        width: 160px;
+        height: 160px;
     }
 }
 

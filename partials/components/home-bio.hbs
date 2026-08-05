@@ -1,18 +1,27 @@
-<section class="gh-home-bio gh-outer">
-    <div class="gh-home-bio-inner gh-inner">
-        {{#if @site.logo}}
-            <img class="gh-home-bio-avatar" src="{{img_url @site.logo size="s"}}" alt="{{@site.title}}">
-        {{else}}
-            {{#if @site.icon}}
-                <img class="gh-home-bio-avatar" src="{{img_url @site.icon size="s"}}" alt="{{@site.title}}">
-            {{/if}}
-        {{/if}}
-        <div class="gh-home-bio-text is-body">
-            {{#if @custom.about_bio}}
-                {{@custom.about_bio}}
-            {{else}}
-                {{@site.description}}
-            {{/if}}
+{{!-- Same section chrome as the writing/photography/video rows: title left,
+"see all"-style link right. Photo and text come from Design & branding →
+Homepage (@custom.about_image and @custom.about_bio). The whole block is
+skipped until the bio text is set; the photo is optional and the text reflows
+full width without it. --}}
+{{#if @custom.about_bio}}
+    <section class="gh-home-bio gh-outer">
+        <div class="gh-home-bio-inner gh-inner">
+            <header class="gh-home-section-header">
+                <h2 class="gh-home-section-title is-title">{{t "About"}}</h2>
+                <a class="gh-home-section-more" href="{{@site.url}}/readme/">
+                    {{t "More about me"}} {{> "icons/arrow"}}
+                </a>
+            </header>
+            <div class="gh-home-bio-content{{#unless @custom.about_image}} is-textonly{{/unless}}">
+                {{#if @custom.about_image}}
+                    <img class="gh-home-bio-photo"
+                        src="{{img_url @custom.about_image size="s"}}"
+                        srcset="{{img_url @custom.about_image size="s"}} 320w, {{img_url @custom.about_image size="m"}} 600w"
+                        sizes="(max-width: 599px) 160px, 220px"
+                        alt="{{@site.title}}">
+                {{/if}}
+                <p class="gh-home-bio-text is-body">{{@custom.about_bio}}</p>
+            </div>
         </div>
-    </div>
-</section>
+    </section>
+{{/if}}

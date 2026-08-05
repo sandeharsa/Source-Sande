@@ -50,7 +50,7 @@ grep -rn "hash-photography" --include="*.hbs" --include="*.yaml" .
 | Partial | Purpose | Query | "See all" target |
 | --- | --- | --- | --- |
 | `components/home-hero.hbs` | Lead writing post | latest 1, writing filter | — |
-| `components/home-bio.hbs` | Short bio block | `@custom.about_bio` | — |
+| `components/home-bio.hbs` | About block — photo, bio, link | `@custom.about_image`, `@custom.about_bio` | `/readme/` |
 | `components/home-writing.hbs` | Writing list | latest 7, writing filter | `/txt/` |
 | `components/home-photography.hbs` | Photography grid | content of the `home-jpeg` page | `/jpeg/` |
 | `components/home-videos.hbs` | Video row | latest 3 YouTube uploads, baked at build time | `youtube.com/@sandeharsa` |
@@ -166,6 +166,8 @@ Removing the members markup is what forces the `config.custom` deletions in §7 
 | Consequence | Every entry in `config.custom` must be referenced from a reachable template, or the theme fails validation with `GS100-NO-UNUSED-CUSTOM-THEME-SETTING`. |
 
 **Deleted partial:** `components/cta.hbs`. It referenced `signup_heading` / `signup_subheading`, so leaving it would have pointed at settings no longer declared.
+
+**Added to `config.custom`:** `about_bio` (text) and `about_image` (image), both in the `homepage` group. They are referenced from `components/home-bio.hbs`, which `home.hbs` includes — keep that include, or both settings become unused and fail validation.
 
 **Known orphans (still shipped, currently unreferenced):** `partials/components/header.hbs`, `partials/components/header-content.hbs`, `partials/components/featured.hbs`, `partials/search-toggle.hbs`, `partials/email-subscription.hbs`. Retained deliberately.
 

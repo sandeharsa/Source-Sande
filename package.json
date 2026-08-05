@@ -174,7 +174,12 @@
             },
             "about_bio": {
                 "type": "text",
-                "description": "Short bio shown under the homepage hero. Defaults to site description when empty.",
+                "description": "Short bio shown in the About block on the homepage. Leave empty to hide the block.",
+                "group": "homepage"
+            },
+            "about_image": {
+                "type": "image",
+                "description": "Photo shown beside the homepage bio.",
                 "group": "homepage"
             },
             "show_post_metadata": {
