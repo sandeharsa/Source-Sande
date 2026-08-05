@@ -12,6 +12,11 @@ on:
     # Mondays, 06:00 UTC. Uploads are infrequent; weekly is plenty.
     - cron: '0 6 * * 1'
   workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: 'Deploy even if the feed is unchanged (exercises the deploy step and its secrets)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -62,8 +67,10 @@ jobs:
           git push
 
       # Gate before upload, exactly as `pnpm deploy` does locally.
+      # force_deploy runs this with nothing to commit, which is the only way to
+      # prove the secrets work before a real upload lands.
       - name: Deploy
-        if: steps.diff.outputs.changed == 'true'
+        if: steps.diff.outputs.changed == 'true' || inputs.force_deploy
         env:
           GHOST_URL: ${{ secrets.GHOST_URL }}
           GHOST_ADMIN_KEY: ${{ secrets.GHOST_ADMIN_KEY }}
