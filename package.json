@@ -172,6 +172,18 @@
                 "default": false,
                 "group": "homepage"
             },
+            "writing_heading": {
+                "type": "text",
+                "description": "Heading above the homepage writing list.",
+                "default": "Recent Writing",
+                "group": "homepage"
+            },
+            "about_heading": {
+                "type": "text",
+                "description": "Heading above the homepage About block.",
+                "default": "About",
+                "group": "homepage"
+            },
             "about_bio": {
                 "type": "text",
                 "description": "Short bio shown in the About block on the homepage. Leave empty to hide the block.",
@@ -180,6 +192,18 @@
             "about_image": {
                 "type": "image",
                 "description": "Photo shown beside the homepage bio.",
+                "group": "homepage"
+            },
+            "photography_heading": {
+                "type": "text",
+                "description": "Heading above the homepage photo grid.",
+                "default": "Selected Photography",
+                "group": "homepage"
+            },
+            "video_heading": {
+                "type": "text",
+                "description": "Heading above the homepage video row.",
+                "default": "Recent Video Work",
                 "group": "homepage"
             },
             "show_post_metadata": {

@@ -4,7 +4,7 @@
 <section class="gh-home-video gh-outer">
     <div class="gh-home-video-inner gh-inner">
         <header class="gh-home-section-header">
-            <h2 class="gh-home-section-title is-title">{{t "Recent Video Work"}}</h2>
+            <h2 class="gh-home-section-title is-title">{{#if @custom.video_heading}}{{@custom.video_heading}}{{else}}{{t "Recent Video Work"}}{{/if}}</h2>
             <a class="gh-home-section-more" href="https://www.youtube.com/@sandeharsa" target="_blank" rel="noopener">
                 {{t "See all on YouTube"}} {{> "icons/arrow"}}
             </a>

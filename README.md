@@ -59,6 +59,8 @@ grep -rn "hash-photography" --include="*.hbs" --include="*.yaml" .
 
 Inside its column the lead post is a single stack — meta (`Latest · YYYY/MM/DD · tag`), title, excerpt, feature image, reading time. The writing list is title-left / date-right, `YYYY/MM/DD`, and shows posts 2–10 via `from="2"`, so its `{{#get}}` filter has to stay identical to the hero's or the lead post appears twice.
 
+Every section heading is editable in Design & branding — see the `*_heading` settings in §7. The `Latest` label and the "see all" link labels are not; they are translation strings.
+
 `/jpeg/` is an ordinary Ghost **page**, not a route defined here — see §5.
 
 ### The editable photo grid
@@ -169,7 +171,19 @@ Removing the members markup is what forces the `config.custom` deletions in §7 
 
 **Deleted partial:** `components/cta.hbs`. It referenced `signup_heading` / `signup_subheading`, so leaving it would have pointed at settings no longer declared.
 
-**Added to `config.custom`:** `about_bio` (text) and `about_image` (image), both in the `homepage` group. They are referenced from `components/home-bio.hbs`, which `home.hbs` includes — keep that include, or both settings become unused and fail validation.
+**Added to `config.custom`** (all in the `homepage` group):
+
+| Setting | Type | Read by |
+| --- | --- | --- |
+| `about_bio`, `about_image` | text, image | `components/home-bio.hbs` |
+| `writing_heading` | text | `components/home-writing.hbs` |
+| `about_heading` | text | `components/home-bio.hbs` |
+| `photography_heading` | text | `components/home-photography.hbs` |
+| `video_heading` | text | `components/home-videos.hbs` |
+
+Each is read by exactly one partial, and every one of those partials is reachable only through `home.hbs` — drop an include and its settings become unused, which fails validation.
+
+The four `*_heading` settings carry the English string as their `default` and the templates fall back to `{{t "..."}}` when the field is blank, so clearing one in Admin restores the translated heading rather than rendering an empty `<h2>`.
 
 **Known orphans (still shipped, currently unreferenced):** `partials/components/header.hbs`, `partials/components/header-content.hbs`, `partials/components/featured.hbs`, `partials/search-toggle.hbs`, `partials/email-subscription.hbs`. Retained deliberately.
 

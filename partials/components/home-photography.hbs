@@ -9,7 +9,7 @@ directly; a page is the smallest unit the theme API can read. --}}
         <section class="gh-home-photo gh-outer">
             <div class="gh-home-photo-inner gh-inner">
                 <header class="gh-home-section-header">
-                    <h2 class="gh-home-section-title is-title">{{t "Selected Photography"}}</h2>
+                    <h2 class="gh-home-section-title is-title">{{#if @custom.photography_heading}}{{@custom.photography_heading}}{{else}}{{t "Selected Photography"}}{{/if}}</h2>
                     <a class="gh-home-section-more" href="{{@site.url}}/jpeg/">
                         {{t "See all"}} {{> "icons/arrow"}}
                     </a>
