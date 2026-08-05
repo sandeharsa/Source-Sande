@@ -50,12 +50,14 @@ grep -rn "hash-photography" --include="*.hbs" --include="*.yaml" .
 | Partial | Purpose | Query | "See all" target |
 | --- | --- | --- | --- |
 | `components/home-hero.hbs` | Lead writing post | latest 1, writing filter | — |
+| `components/home-writing.hbs` | Writing list | latest 10, writing filter | `/txt/` |
 | `components/home-bio.hbs` | About block — photo, bio, link | `@custom.about_image`, `@custom.about_bio` | `/readme/` |
-| `components/home-writing.hbs` | Writing list | latest 7, writing filter | `/txt/` |
 | `components/home-photography.hbs` | Photography grid | content of the `home-jpeg` page | `/jpeg/` |
 | `components/home-videos.hbs` | Video row | latest 3 YouTube uploads, baked at build time | `youtube.com/@sandeharsa` |
 
-The hero is a **two-column** block — feature image left, tag/reading-time, title and excerpt right. It collapses to one column below 768px and, via `.is-textonly`, whenever the lead post has no feature image.
+**The hero and the writing list share one row.** `home.hbs` wraps them in `section.gh-home-lead`, which owns the `gh-outer`/`gh-inner` container and splits it 1.5fr / 1fr; both partials render as bare columns and must **not** carry their own container classes. The row stacks below 900px.
+
+Inside its column the lead post is a single stack — meta (`Latest · YYYY/MM/DD · tag`), title, excerpt, feature image, reading time. The writing list is title-left / date-right, `YYYY/MM/DD`, and shows posts 2–10 via `from="2"`, so its `{{#get}}` filter has to stay identical to the hero's or the lead post appears twice.
 
 `/jpeg/` is an ordinary Ghost **page**, not a route defined here — see §5.
 

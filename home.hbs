@@ -2,9 +2,15 @@
 {{!-- The tag above means: insert everything in this file into the body of the default.hbs template --}}
 
 <main class="gh-main gh-home">
-    {{> "components/home-hero"}}
+    {{!-- Lead row: the featured post and the writing list sit side by side.
+    Both partials render as bare columns, so this wrapper owns the container. --}}
+    <section class="gh-home-lead gh-outer">
+        <div class="gh-home-lead-inner gh-inner">
+            {{> "components/home-hero"}}
+            {{> "components/home-writing"}}
+        </div>
+    </section>
     {{> "components/home-bio"}}
-    {{> "components/home-writing"}}
     {{> "components/home-photography"}}
     {{> "components/home-videos"}}
 </main>
