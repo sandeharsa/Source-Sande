@@ -1,0 +1,70 @@
+name: Refresh videos
+
+# Rebakes the homepage video row from the YouTube feed and redeploys, but only
+# when the feed actually changed. See README §3 for why the fetch is not part of
+# the normal build.
+#
+# Requires two repository secrets: GHOST_URL and GHOST_ADMIN_KEY (the Admin API
+# key, "id:secret"). Both are passed as env vars — never written to disk.
+
+on:
+  schedule:
+    # Mondays, 06:00 UTC. Uploads are infrequent; weekly is plenty.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-videos
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh and deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: lts/*
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Refresh the generated partial
+        run: pnpm videos:refresh
+
+      - name: Detect a change
+        id: diff
+        run: |
+          if git diff --quiet -- partials/components/youtube-latest.hbs; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No new videos — nothing to deploy."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- partials/components/youtube-latest.hbs
+          fi
+
+      - name: Commit
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add partials/components/youtube-latest.hbs
+          git commit -m "Refresh homepage video row from YouTube"
+          git push
+
+      # Gate before upload, exactly as `pnpm deploy` does locally.
+      - name: Deploy
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GHOST_URL: ${{ secrets.GHOST_URL }}
+          GHOST_ADMIN_KEY: ${{ secrets.GHOST_ADMIN_KEY }}
+        run: pnpm deploy

@@ -32,18 +32,16 @@ Photography is no longer published as posts — the homepage grid and `/jpeg/` a
 **Canonical writing filter:**
 
 ```
-tag:-[photography,video,hash-photography,hash-video]
+tag:-[photography,hash-photography]
 ```
 
-Both the public (`photography`) and internal (`hash-photography`) tag forms must be excluded. This filter is duplicated in two places — `partials/components/home-writing.hbs` and `routes.yaml`. **Changing one requires changing the other.**
+Both the public (`photography`) and internal (`hash-photography`) tag forms must be excluded. This filter is duplicated in **three** places — `partials/components/home-hero.hbs`, `partials/components/home-writing.hbs` and `routes.yaml`. **All three must change together.** (This section previously claimed two; the hero copy was missed and had drifted out of sync.) Verify with:
 
-**Canonical video filter:**
-
-```
-tag:[video,hash-video]
+```bash
+grep -rn "hash-photography" --include="*.hbs" --include="*.yaml" .
 ```
 
-Also matches both tag forms, so that a post tagged `#video` is neither writing nor missing from the video archive. Duplicated in `partials/components/home-videos.hbs` and `routes.yaml` — **change both.**
+**There is no video filter, and no `video` post type.** Video is not Ghost content: the homepage row is baked from the YouTube channel feed (§3) and there is no video archive. `video` was dropped from the writing exclusion when `/mov/` was removed — leaving it would have meant a post tagged `video` was excluded from the writing feed while having no archive to appear in, i.e. reachable only by direct URL. Audited at the time of removal: **0 posts carried `video`/`hash-video`**, so nothing changed hands.
 
 ## 3. Homepage composition
 
@@ -55,7 +53,7 @@ Also matches both tag forms, so that a post tagged `#video` is neither writing n
 | `components/home-bio.hbs` | Short bio block | `@custom.about_bio` | — |
 | `components/home-writing.hbs` | Writing list | latest 7, writing filter | `/txt/` |
 | `components/home-photography.hbs` | Photography grid | content of the `home-jpeg` page | `/jpeg/` |
-| `components/home-videos.hbs` | Video block | latest 2, video filter | `/mov/` |
+| `components/home-videos.hbs` | Video row | latest 3 YouTube uploads, baked at build time | `youtube.com/@sandeharsa` |
 
 The hero is a **two-column** block — feature image left, tag/reading-time, title and excerpt right. It collapses to one column below 768px and, via `.is-textonly`, whenever the lead post has no feature image.
 
@@ -73,6 +71,29 @@ Photography is **not** tag-driven. `home-photography.hbs` renders the entire con
 | Gallery layout | Supplied by Ghost's `cards.min.css`, which ships on every page (`card_assets: true`). The theme adds only `object-fit: cover` — Ghost 6 renders gallery images **without** the per-image flex ratios its row layout assumes, so a row mixing portrait and landscape stretches the landscape images to a shared height. The same distortion is visible on `/jpeg/` itself, which the theme does not currently correct. |
 | Lightbox | `default.hbs` includes `lightbox.hbs` for `home` as well as `post, page`; `main.js` binds PhotoSwipe to `.kg-gallery-image > img` document-wide, so it needs no extra wiring. |
 
+### The YouTube video row
+
+The homepage video row shows the **latest 3 uploads from `@sandeharsa`** (channel `UC8Cdr0w20qVlk7dvKVUTdtw`), as thumbnails linking out to YouTube. It is **not** tag-driven and no longer reads Ghost posts at all.
+
+| Constraint | Detail |
+| --- | --- |
+| Why build time | A Ghost theme is server-rendered Handlebars with **no server-side fetch**. YouTube's feed at `youtube.com/feeds/videos.xml?channel_id=…` also sends **no `Access-Control-Allow-Origin` header**, so the browser cannot read it either. Verified with a live request. Baking the result at build time is what avoids an API key, a third-party CORS proxy, and client-side JS all at once. |
+| Split of concerns | `components/home-videos.hbs` is hand-written and holds the section chrome (heading, "See all on YouTube" link, grid wrapper). `components/youtube-latest.hbs` is **generated — do not edit it by hand**; it holds only the three `<a class="gh-home-video-tile">` blocks. |
+| Generator | `scripts/fetch-youtube.mjs`. No dependencies — Node's built-in `fetch`, plus a minimal Atom reader (the feed is a fixed machine-generated shape, so a full XML parser earns nothing). |
+| Deliberately not in `pnpm zip` | Wiring the fetch into the build would make `pnpm verify` and CI network-dependent, so a YouTube outage would fail an unrelated PR. It is an explicit command; the generated partial is committed. |
+| Thumbnails | Hotlinked from `i.ytimg.com`. `maxresdefault.jpg` is the only high-res variant in a true 16:9 crop but is missing for some uploads, so the script sends a `HEAD` probe per video and falls back to `hqdefault.jpg` (4:3, cropped to fill by `object-fit: cover`). |
+| Blurbs | First paragraph of the video description, with URLs and leading emoji stripped, truncated to 160 chars on a word boundary. |
+| Escaping | Titles and blurbs are HTML-escaped, and `{{` is neutralised — the generated file is parsed by Handlebars, so an unescaped brace in a video title would otherwise break the homepage at render time. |
+
+| Command | Action |
+| --- | --- |
+| `pnpm videos:refresh` | Refetch the feed and rewrite the generated partial. **Commit the result.** |
+| `pnpm videos:check` | Exit 1 if the partial is stale. Writes nothing. |
+
+**Freshness is deploy-bound.** A new upload does not appear until someone runs `pnpm videos:refresh` and redeploys. There is currently no scheduled job doing this.
+
+`{{t "See all on YouTube"}}` is deliberately **absent from `locales/`**. Ghost's `{{t}}` falls back to the key when a string is missing, and `locales/` is regenerated by `mergeLocales()` from `@tryghost/theme-translations` on every build — a hand-added key there is not guaranteed to survive.
+
 **HTML cards cannot carry dynamic content.** Ghost's `renderHtmlNode` emits the card's markup verbatim inside `<!--kg-card-begin: html-->` — it is never passed through Handlebars, so theme helpers written into an HTML card render as literal text. Ghost 6 also has no Collection card (leftover CSS ships at `core/frontend/src/cards/css/collection.css`, but there is no matching node or renderer). Any homepage list that must stay in sync with published posts therefore has to live in a template, not in the editor.
 
 ## 4. Templates
@@ -80,43 +101,41 @@ Photography is **not** tag-driven. `home-photography.hbs` renders the entire con
 | Template | Route | Notes |
 | --- | --- | --- |
 | `txt.hbs` | `/txt/` | Full paginated writing archive. |
-| `mov.hbs` | `/mov/` | Full paginated video archive. |
 
-Both render `components/post-list` with `feed="archive"`, which iterates `posts` and reads `pagination` — they therefore **require a paginated post context** and will not work as plain routes.
+It renders `components/post-list` with `feed="archive"`, which iterates `posts` and reads `pagination` — it therefore **requires a paginated post context** and will not work as a plain route.
+
+`mov.hbs` and the `/mov/` route were **removed**: with video sourced from YouTube there is no video post type left for an archive to list (§2).
 
 ## 5. URL scheme
 
-Section slugs are file-extension shorthand. Two are theme routes, two are ordinary Ghost pages:
+Section slugs are file-extension shorthand. One is a theme route, two are ordinary Ghost pages:
 
 | Slug | Section | Provided by |
 | --- | --- | --- |
 | `/jpeg/` | Images | Ghost page |
 | `/txt/` | Writing | `routes.yaml` channel + `txt.hbs` |
-| `/mov/` | Video | `routes.yaml` channel + `mov.hbs` |
 | `/readme/` | About | Ghost page |
+| ~~`/mov/`~~ | Video | **Removed** — video is on YouTube (§3). Retired route; do not reinstate. |
 
 Do not add a `/jpeg/` or `/readme/` route — a route and a page at the same path collide, and the route wins, hiding the page.
 
-`routes.yaml` defines both archives as **channels**:
+`routes.yaml` defines the archive as a **channel**:
 
 ```yaml
 routes:
   /txt/:
     controller: channel
-    filter: 'tag:-[photography,video,hash-photography,hash-video]'
+    filter: 'tag:-[photography,hash-photography]'
     template: txt
-  /mov/:
-    controller: channel
-    filter: 'tag:[video,hash-video]'
-    template: mov
 ```
 
 | Constraint | Detail |
 | --- | --- |
-| Channel, not collection | A second **collection** takes permalink ownership of every post it matches and rewrites those post URLs. A **channel** supplies the paginated context `txt.hbs` and `mov.hbs` need while leaving existing `/{slug}/` permalinks untouched. Do not convert these to collections. |
+| Channel, not collection | A second **collection** takes permalink ownership of every post it matches and rewrites those post URLs. A **channel** supplies the paginated context `txt.hbs` needs while leaving existing `/{slug}/` permalinks untouched. Do not convert this to a collection. |
 | Upload is manual | `routes.yaml` **cannot** be uploaded through the Admin API. `POST /ghost/api/admin/settings/routes/yaml/` returns `403 NoPermissionError` for API-token auth; the endpoint requires a logged-in Owner/Admin session. `GET` on the same endpoint *does* work with a token. |
 | Where to upload | Ghost Admin → Settings → Advanced → Labs → Routes |
-| Failure mode | Until `routes.yaml` is uploaded, `/txt/` and `/mov/` return 404 even though the templates ship in the theme. Uploading the theme does **not** upload routes. |
+| Failure mode | Until `routes.yaml` is uploaded, `/txt/` returns 404 even though the template ships in the theme. Uploading the theme does **not** upload routes. |
+| Removing a route | Same manual step, and the theme cannot do it for you. Until the new `routes.yaml` is uploaded, `/mov/` keeps resolving against the live route table; with `mov.hbs` gone Ghost falls back to `index.hbs`, so the URL lingers as an empty post feed rather than 404ing. **Upload the theme and the routes together.** |
 
 ## 6. Site chrome
 
@@ -195,6 +214,8 @@ pnpm deploy   # zip → gate → upload → activate
 ```
 
 Routing changes additionally require the manual upload step in §5.
+
+To pick up new YouTube uploads, run `pnpm videos:refresh` first and commit the regenerated partial — it is not part of `zip`, `verify` or `deploy` (§3).
 
 ---
 

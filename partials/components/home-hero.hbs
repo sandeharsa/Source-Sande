@@ -1,4 +1,4 @@
-{{#get "posts" filter="tag:-[photography,video,hash-photography,hash-video]" limit="1" include="authors,tags" as |hero|}}
+{{#get "posts" filter="tag:-[photography,hash-photography]" limit="1" include="authors,tags" as |hero|}}
     {{#foreach hero}}
         <section class="gh-home-hero gh-outer">
             <div class="gh-home-hero-inner gh-inner">

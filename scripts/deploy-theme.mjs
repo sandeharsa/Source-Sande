@@ -21,22 +21,24 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
 function loadEnv() {
-    const envPath = path.join(root, '.env');
-    if (!existsSync(envPath)) {
-        console.error('.env not found. Copy .env.example to .env and fill in your Ghost Admin API key.');
-        process.exit(1);
-    }
+    // Real environment variables win, so CI can pass secrets without ever
+    // writing the Admin key to disk in the runner. Locally, .env is the source.
     const env = {};
-    for (const line of readFileSync(envPath, 'utf8').split('\n')) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#')) continue;
-        const idx = trimmed.indexOf('=');
-        if (idx === -1) continue;
-        env[trimmed.slice(0, idx).trim()] = trimmed.slice(idx + 1).trim();
+    const envPath = path.join(root, '.env');
+    if (existsSync(envPath)) {
+        for (const line of readFileSync(envPath, 'utf8').split('\n')) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith('#')) continue;
+            const idx = trimmed.indexOf('=');
+            if (idx === -1) continue;
+            env[trimmed.slice(0, idx).trim()] = trimmed.slice(idx + 1).trim();
+        }
     }
-    const { GHOST_URL, GHOST_ADMIN_KEY } = env;
+    const GHOST_URL = process.env.GHOST_URL || env.GHOST_URL;
+    const GHOST_ADMIN_KEY = process.env.GHOST_ADMIN_KEY || env.GHOST_ADMIN_KEY;
     if (!GHOST_URL || !GHOST_ADMIN_KEY) {
-        console.error('.env must set GHOST_URL and GHOST_ADMIN_KEY.');
+        console.error('Set GHOST_URL and GHOST_ADMIN_KEY, via environment variables or .env.');
+        console.error('Locally: copy .env.example to .env and fill in your Ghost Admin API key.');
         process.exit(1);
     }
     const [id, secret] = GHOST_ADMIN_KEY.split(':');

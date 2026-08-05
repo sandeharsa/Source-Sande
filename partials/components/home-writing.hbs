@@ -1,4 +1,4 @@
-{{#get "posts" filter="tag:-[photography,video,hash-photography,hash-video]" limit="7" include="authors,tags" as |writing|}}
+{{#get "posts" filter="tag:-[photography,hash-photography]" limit="7" include="authors,tags" as |writing|}}
     {{#match writing.length ">" 1}}
         <section class="gh-home-writing gh-outer">
             <div class="gh-home-writing-inner gh-inner">

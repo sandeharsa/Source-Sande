@@ -9,9 +9,10 @@ Non-obvious constraints that have already caused breakage — do not rediscover 
 - **`gscan --fatal` is not a gate.** It exits 0 on `level: "error"` / `fatal: false` findings. Gate with `pnpm verify`. See README §9.
 - **Every `config.custom` setting must be referenced from a *reachable* template.** A reference inside an orphaned partial does not count. See README §7.
 - **`routes.yaml` cannot be uploaded via the Admin API** (403); it is a manual step in Ghost Admin, separate from uploading the theme. See README §5.
-- **`/txt/` and `/mov/` must stay `channel`s, not `collection`s** — a collection rewrites existing post permalinks. See README §5.
+- **`/txt/` must stay a `channel`, not a `collection`** — a collection rewrites existing post permalinks. `/mov/` and `mov.hbs` were removed; video lives on YouTube. See README §5.
 - **`/jpeg/` and `/readme/` are Ghost pages, not routes.** Do not add routes for them. See README §5.
-- **The writing and video filters are each duplicated** across a home partial and `routes.yaml`; change both copies. See README §2.
+- **The writing filter is duplicated in three places** — `partials/components/home-hero.hbs`, `partials/components/home-writing.hbs` and `routes.yaml`; change all three. There is no video filter any more. See README §2.
+- **`partials/components/youtube-latest.hbs` is generated — never hand-edit it.** Run `pnpm videos:refresh` and commit the result. The fetch is deliberately kept out of `pnpm zip`/`verify` so CI stays hermetic. See README §3.
 - **The theme has no members/subscribe UI.** Don't reintroduce signup forms, portal buttons, or the search toggle without also re-adding the settings they need. See README §6.
 
 ## Scope

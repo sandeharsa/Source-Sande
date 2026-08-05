@@ -12,6 +12,8 @@
         "dev": "gulp",
         "zip": "gulp zip",
         "build": "gulp build",
+        "videos:refresh": "node scripts/fetch-youtube.mjs",
+        "videos:check": "node scripts/fetch-youtube.mjs --check",
         "test": "gscan .",
         "test:ci": "pnpm verify",
         "preverify": "pnpm zip",
