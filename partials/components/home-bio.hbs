@@ -16,8 +16,8 @@ full width without it. --}}
                 {{#if @custom.about_image}}
                     <img class="gh-home-bio-photo"
                         src="{{img_url @custom.about_image size="s"}}"
-                        srcset="{{img_url @custom.about_image size="s"}} 320w, {{img_url @custom.about_image size="m"}} 600w"
-                        sizes="(max-width: 599px) 160px, 220px"
+                        srcset="{{img_url @custom.about_image size="xs"}} 160w, {{img_url @custom.about_image size="s"}} 320w"
+                        sizes="112px"
                         alt="{{@site.title}}">
                 {{/if}}
                 <p class="gh-home-bio-text is-body">{{@custom.about_bio}}</p>

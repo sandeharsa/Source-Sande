@@ -3150,7 +3150,7 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
     border-radius: 4px;
     margin-top: 24px;
@@ -3223,20 +3223,14 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
     height: 14px;
 }
 
-@media (max-width: 767px) {
-    .gh-home-hero-image {
-        aspect-ratio: 3 / 2;
-    }
-}
-
 
 /* 22.2. Bio
 /* ---------------------------------------------------------- */
 
 .gh-home-bio-content {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: clamp(24px, 3vw, 40px);
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: clamp(20px, 2vw, 28px);
     align-items: start;
     max-width: 900px;
 }
@@ -3246,9 +3240,10 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
     grid-template-columns: minmax(0, 1fr);
 }
 
+/* Square, and about as tall as four lines of the bio beside it. */
 .gh-home-bio-photo {
-    width: 220px;
-    height: 220px;
+    width: 112px;
+    height: 112px;
     object-fit: cover;
     border-radius: 4px;
     background: var(--color-lighter-gray);
@@ -3264,12 +3259,7 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
 @media (max-width: 599px) {
     .gh-home-bio-content {
         grid-template-columns: minmax(0, 1fr);
-        gap: 20px;
-    }
-
-    .gh-home-bio-photo {
-        width: 160px;
-        height: 160px;
+        gap: 16px;
     }
 }
 
