@@ -41,6 +41,22 @@
         var textColor = (yiq >= 128) ? 'dark' : 'light';
 
         document.documentElement.className = `has-${textColor}-text`;
+
+        /* Dark mode. Runs before first paint so there is no flash of the light
+        palette. A stored choice always wins; otherwise the system setting
+        decides, but only when the configured background is light — a site
+        already configured dark is left with the color its owner picked.
+        assets/js/color-scheme.js applies the same order after load. */
+        var storedScheme = null;
+        try {
+            storedScheme = localStorage.getItem('color-scheme');
+        } catch (e) {
+            /* Blocked storage — fall back to the system setting */
+        }
+
+        if (storedScheme === 'dark' || (!storedScheme && textColor === 'dark' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('is-dark-mode');
+        }
     </script>
 
     {{!-- This tag outputs all your advanced SEO meta, structured data, and other important settings, it should always be the last tag before the closing head tag --}}
@@ -56,7 +72,9 @@
     {{{body}}}
     
     {{> "components/footer"}}
-    
+
+    {{> "components/color-scheme-toggle"}}
+
 </div>
 
 {{!-- "home" is included for the photo grid, which renders gallery cards. --}}

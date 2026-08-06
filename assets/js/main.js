@@ -15,6 +15,11 @@
     });
 })();
 
+/* Light/dark toggle */
+(function () {
+    colorScheme();
+})();
+
 /* Add lightbox to gallery images */
 (function () {
     lightbox(

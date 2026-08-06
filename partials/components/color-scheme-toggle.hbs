@@ -1,0 +1,7 @@
+{{!-- Floating light/dark switch, pinned bottom right on every template.
+The initial state is set on <html> by the inline script in default.hbs so there
+is no flash before paint; assets/js/color-scheme.js handles clicks from there. --}}
+<button class="gh-color-scheme-toggle" type="button" aria-label="{{t "Toggle dark mode"}}" aria-pressed="false">
+    {{> "icons/sun"}}
+    {{> "icons/moon"}}
+</button>

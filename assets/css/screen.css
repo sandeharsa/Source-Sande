@@ -52,6 +52,7 @@ production stylesheet in assets/built/screen.css
   23.4. Recent writing
   23.5. Photography grid
   23.6. Video grid
+24. Color scheme toggle
 
 */
 
@@ -80,12 +81,23 @@ production stylesheet in assets/built/screen.css
 }
 
 :root.has-light-text,
+:root.is-dark-mode,
 :is(.gh-navigation, .gh-footer).has-accent-color {
     --color-lighter-gray: rgb(255 255 255 / 0.1);
     --color-darker-gray: #fff;
     --color-secondary-text: rgb(255 255 255 / 0.64);
     --color-border: rgb(255 255 255 / 0.15);
     --color-dark-border: rgb(255 255 255 / 0.5);
+}
+
+/* Dark mode. `is-dark-mode` is set on <html> before first paint by the inline
+   script in default.hbs and toggled by assets/js/color-scheme.js. It overrides
+   --background-color from the site_background_color setting, which is written
+   into a lower-specificity `:root` rule in default.hbs. */
+:root.is-dark-mode {
+    --background-color: #15171a;
+    --color-light-gray: #2b2f33;
+    --color-mid-gray: #565b60;
 }
 
 /* 2. Fonts
@@ -3085,12 +3097,14 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
     margin-top: 20px;
 }
 
-.has-light-text .gh-button-share {
+.has-light-text .gh-button-share,
+.is-dark-mode .gh-button-share {
     border-color: rgba(255, 255, 255, 0.25);
     color: rgba(255, 255, 255, 0.85);
 }
 
-.has-light-text .gh-button-share:hover {
+.has-light-text .gh-button-share:hover,
+.is-dark-mode .gh-button-share:hover {
     border-color: rgba(255, 255, 255, 0.85);
 }
 
@@ -3499,3 +3513,88 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
     }
 }
 
+
+/* 24. Color scheme toggle
+/* ---------------------------------------------------------- */
+
+/* Below the open mobile menu (z-index 3999999) and the lightbox, so neither
+   ends up with a switch floating over it. */
+.gh-color-scheme-toggle {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--color-darker-gray);
+    cursor: pointer;
+    background-color: var(--background-color);
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.1);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.gh-color-scheme-toggle:hover {
+    border-color: var(--color-dark-border);
+    transform: translateY(-2px);
+}
+
+.gh-color-scheme-toggle:focus-visible {
+    outline: 2px solid var(--ghost-accent-color);
+    outline-offset: 2px;
+}
+
+.gh-color-scheme-toggle svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Show the scheme on offer, not the current one: moon in light mode, sun in
+   dark. The partial renders sun first, then moon. */
+.gh-color-scheme-toggle svg:first-of-type {
+    display: none;
+}
+
+.is-dark-mode .gh-color-scheme-toggle svg:first-of-type {
+    display: block;
+}
+
+.is-dark-mode .gh-color-scheme-toggle svg:last-of-type {
+    display: none;
+}
+
+.is-dark-mode .gh-color-scheme-toggle {
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.4);
+}
+
+/* The dropdown menu is a light card hard-coded in section 6.3 */
+.is-dark-mode .gh-dropdown {
+    background-color: #22262a;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 7px 20px -5px rgb(0 0 0 / 0.5);
+}
+
+.is-dark-mode .gh-dropdown li a {
+    color: #fff !important;
+}
+
+@media (max-width: 767px) {
+    .gh-color-scheme-toggle {
+        right: 16px;
+        bottom: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gh-color-scheme-toggle {
+        transition: none;
+    }
+
+    .gh-color-scheme-toggle:hover {
+        transform: none;
+    }
+}

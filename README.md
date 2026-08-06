@@ -172,10 +172,36 @@ This site has **no members/subscribe flow in the theme**. There is no signup for
 | --- | --- |
 | Header (`components/navigation.hbs`) | Nav menu left, site title hard right. Fixed layout class `is-right-logo`. Burger menu below 768px, where the title moves left and the burger sits right. |
 | Footer (`components/footer.hbs`) | One bar: social links left, site title right. Nothing in the middle — no signup block, no secondary nav, no "Powered by Ghost". |
+| Floating (`components/color-scheme-toggle.hbs`) | Light/dark switch, fixed bottom right on every template (§6.1). |
 
 `partials/search-toggle.hbs` still ships but is no longer included anywhere; Ghost's search remains reachable at `#/search`.
 
 Removing the members markup is what forces the `config.custom` deletions in §7 — the settings that fed it no longer have a reachable reference.
+
+### 6.1. Dark mode
+
+Dark mode is a **visitor** preference, not a site setting — it adds no entry to `config.custom`. The whole mechanism is one class, `is-dark-mode`, on `<html>`.
+
+| Piece | File | Role |
+| --- | --- | --- |
+| Initial state | inline `<script>` in `default.hbs` | Sets the class **before first paint**, so there is no flash of the light palette. |
+| Palette | `:root.is-dark-mode` in `assets/css/screen.css` §1 | Joins the existing `has-light-text` variable block and overrides `--background-color` to `#15171a`. |
+| Switch | `components/color-scheme-toggle.hbs` + `assets/js/color-scheme.js` | Click flips the class and writes `localStorage['color-scheme']`. |
+
+**Resolution order — the inline script and `color-scheme.js` must stay in agreement:**
+
+1. `localStorage['color-scheme']` (`dark` / `light`) if set — an explicit choice always wins, and once set the site stops following the system.
+2. Otherwise `prefers-color-scheme: dark`, **but only when the configured background is light**. A site whose owner set a dark `site_background_color` keeps the color they picked; dark mode would otherwise silently replace it with `#15171a`. The trade-off is that on such a site the switch starts in the "offer dark" state while already looking dark.
+
+| Constraint | Detail |
+| --- | --- |
+| Specificity, not order | `--background-color` is written into a `:root` rule inside `default.hbs`, which comes *after* the stylesheet. `:root.is-dark-mode` only wins because a class outranks it. Do not "simplify" that override into a plain `:root`. |
+| Light mode is not white | It is whatever `site_background_color` is. Dark mode is the only fixed palette. |
+| Two classes, one paint | The stock contrast script assigns `has-{dark,light}-text` with `className =`, which wipes the element's classes. `is-dark-mode` is added with `classList.add` *after* it — never reorder those two blocks. |
+| Descendant rules | CSS keyed on `.has-light-text ...` does not match in dark mode. `.gh-button-share` is the one reachable case and carries an `.is-dark-mode` twin; the `.gh-form` rules do not, because no reachable template renders a form (§7 orphans). |
+| Hard-coded light surfaces | `.gh-dropdown` (§6.3 of the stylesheet) is a `#fff` card with `color: #15171a !important`. It has an explicit dark override in §24. Anything else added with a literal light color needs the same. |
+| Label | `{{t "Toggle dark mode"}}` is deliberately absent from `locales/` for the reason given in §3 — it falls back to the English key. |
+| No JS, no switch | The button renders but does nothing, exactly like the existing burger menu. |
 
 ## 7. Custom settings
 
