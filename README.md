@@ -12,7 +12,7 @@ This repository is a customised fork of Ghost's default **Source** theme. This s
 | Upstream base | Ghost Source |
 | Build artifact | `dist/source-sande.zip` |
 | Ghost compatibility | 6.x |
-| Node | `>=22.12.0` (enforced via `engines`) |
+| Node | `>=22.12.0` (enforced via `engines`), pinned to `22.14.0` in `.nvmrc` — run `nvm use` first. An older Node fails at corepack rather than at a version check: pnpm dies with `ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING` before any script runs. `.nvmrc` is a dotfile, so the zip glob already excludes it. |
 | Package manager | pnpm |
 
 Renamed from `source` so it installs *alongside* the stock Source theme rather than over it. **Ghost identifies themes by the `name` field in `package.json`, not by the zip filename** — reverting this name would silently overwrite the stock Source theme on any site that has it.
