@@ -1,0 +1,26 @@
+{
+    "//": "Design & branding values for the local copy. These are the ONE thing the mirror cannot pull from production: Ghost returns 403 on /custom_theme_settings/ for API-token auth (same restriction as db export and routes upload), so there is no way to read the live values with the Admin key in .env. Everything here starts at the package.json defaults. Edit to match what you have set in Ghost Admin -> Design & branding -> Homepage, then re-run `pnpm local:seed`. Keys must exist in package.json -> config.custom or Ghost rejects them.",
+
+    "site_background_color": "#ffffff",
+    "header_and_footer_color": "Background color",
+    "title_font": "Modern sans-serif",
+    "body_font": "Modern sans-serif",
+
+    "header_style": "Landing",
+    "post_feed_style": "List",
+    "show_images_in_feed": true,
+    "show_author": true,
+    "show_publish_date": true,
+    "section_order": "About, Photography, Video",
+
+    "writing_heading": "Recent Writing",
+    "about_heading": "About",
+    "about_bio": "PLACEHOLDER BIO — replace with the text from Ghost Admin. The homepage About block is hidden entirely while about_bio is empty, so this is set to something non-empty to keep the section rendering locally.",
+    "about_image": "",
+    "photography_heading": "Selected Photography",
+    "video_heading": "Recent Video Work",
+
+    "show_post_metadata": true,
+    "enable_drop_caps_on_posts": false,
+    "show_related_articles": true
+}

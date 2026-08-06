@@ -14,6 +14,14 @@
         "build": "gulp build",
         "videos:refresh": "node scripts/fetch-youtube.mjs",
         "videos:check": "node scripts/fetch-youtube.mjs --check",
+        "local": "pnpm local:up && node scripts/local-site.mjs seed --if-empty",
+        "local:up": "docker compose -f local/docker-compose.yml up -d --wait && node scripts/local-site.mjs wait",
+        "local:down": "docker compose -f local/docker-compose.yml down",
+        "local:snapshot": "node scripts/local-site.mjs snapshot",
+        "local:seed": "node scripts/local-site.mjs seed",
+        "local:status": "node scripts/local-site.mjs status",
+        "local:logs": "docker compose -f local/docker-compose.yml logs -f ghost",
+        "local:reset": "docker compose -f local/docker-compose.yml down -v && pnpm local:up && pnpm local:seed",
         "test": "gscan .",
         "test:ci": "pnpm verify",
         "preverify": "pnpm zip",
@@ -167,9 +175,18 @@
                 "default": true,
                 "group": "homepage"
             },
-            "show_publication_info_sidebar": {
-                "type": "boolean",
-                "default": false,
+            "section_order": {
+                "type": "select",
+                "description": "Order of the About, Photography and Video blocks below the lead row.",
+                "options": [
+                    "About, Photography, Video",
+                    "About, Video, Photography",
+                    "Photography, About, Video",
+                    "Photography, Video, About",
+                    "Video, About, Photography",
+                    "Video, Photography, About"
+                ],
+                "default": "About, Photography, Video",
                 "group": "homepage"
             },
             "writing_heading": {

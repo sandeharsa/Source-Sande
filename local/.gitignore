@@ -1,0 +1,3 @@
+# The mirror pulled from the live site: content.json plus ~14MB of images.
+# Regenerate with `pnpm local:snapshot`. Never commit site content.
+snapshot/

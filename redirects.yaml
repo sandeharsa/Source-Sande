@@ -1,0 +1,14 @@
+# Ghost redirects. Like routes.yaml this is NOT part of the theme — uploading
+# the theme does not upload this file. See README §5.
+# Ghost Admin → Settings → Advanced → Labs → Redirects
+#
+# `home-jpeg` is a content container, not a destination: home-photography.hbs
+# renders its whole body into the homepage photo grid (README §3). The page has
+# to stay *published* for `{{#get "pages" filter="slug:home-jpeg"}}` to see it —
+# the get helper reads the Content API, which skips drafts — so it cannot be
+# hidden by unpublishing. Redirects run as middleware before site routing, so
+# this takes the public URL away without touching the internal lookup.
+301:
+  ^/home-jpeg/?$: /jpeg/
+
+302: {}
