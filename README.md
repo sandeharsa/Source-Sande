@@ -182,16 +182,16 @@ routes:
 
 ## 6. Site chrome
 
-The site chrome carries **no members UI**. There is no Sign in / Subscribe button and no search toggle in the header or footer, and no portal entry point anywhere. The single exception is the homepage newsletter card (§3) — the only place a visitor can subscribe.
+The site chrome carries **no members UI**. There is no Sign in / Subscribe button in the header or footer, and no portal entry point anywhere. The single exception is the homepage newsletter card (§3) — the only place a visitor can subscribe. The header search toggle is not members UI and is unaffected by any of this.
 
 | Region | Contents |
 | --- | --- |
-| Header (`components/navigation.hbs`) | Nav menu left, site title hard right. Fixed layout class `is-right-logo`. Burger menu below 768px, where the title moves left and the burger sits right. |
+| Header (`components/navigation.hbs`) | Search toggle hard left, then the nav menu, site title hard right. Fixed layout class `is-right-logo`, whose grid is `auto 1fr auto`. Burger menu below 768px, where the search stays in the top row to the left of the title and the burger sits right. |
 | Footer (`components/footer.hbs`) | One bar: social links left, site title right. Nothing in the middle — no signup block, no secondary nav, no "Powered by Ghost". |
 | Floating (`components/color-scheme-toggle.hbs`) | Light/dark switch, fixed bottom right on every template (§6.1). |
 | Homepage (`components/home-newsletter.hbs`) | Signup card, last block. Members-gated; see §3. |
 
-`partials/search-toggle.hbs` still ships but is no longer included anywhere; Ghost's search remains reachable at `#/search`.
+`partials/search-toggle.hbs` is included as the **first** child of `.gh-navigation-inner`, so the search button is the left-most item in the header. It carries `data-ghost-search`, which Ghost's own sodo-search binds to — it needs **no `config.custom` setting**, which matters because that list is full at 20 (§7). Below 768px the nav menu collapses into the burger overlay, so the button is pinned to the top row instead: it must stay reachable with the menu closed.
 
 Removing the members markup is what forces the `config.custom` deletions in §7 — the settings that fed it no longer have a reachable reference.
 
@@ -261,7 +261,7 @@ The five `*_heading` settings carry the English string as their `default` and th
 
 `newsletter_heading` and `newsletter_description` are **not** revivals of the deleted `signup_heading` / `signup_subheading`: those fed the footer block and `components/cta.hbs`, which stay gone. Reachability is unaffected by the members guard around the form — gscan reads the template statically, so the reference counts whether or not members are enabled at runtime.
 
-**Known orphans (still shipped, currently unreferenced):** `partials/components/header.hbs`, `partials/components/header-content.hbs`, `partials/components/featured.hbs`, `partials/search-toggle.hbs`, `partials/email-subscription.hbs`. Retained deliberately.
+**Known orphans (still shipped, currently unreferenced):** `partials/components/header.hbs`, `partials/components/header-content.hbs`, `partials/components/featured.hbs`, `partials/email-subscription.hbs`. Retained deliberately. (`partials/search-toggle.hbs` is no longer an orphan — see §6.)
 
 `header-content.hbs` now reads three settings that no longer exist (`header_text`, `background_image`, `show_featured_posts`). That is inert — gscan never traverses orphans and Ghost never renders it — but it means the orphan tree cannot simply be re-included; it would have to be rewritten first.
 

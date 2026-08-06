@@ -1,8 +1,10 @@
 <header id="gh-navigation" class="gh-navigation is-right-logo{{#match @custom.header_and_footer_color "Accent color"}} has-accent-color{{/match}} gh-outer">
     <div class="gh-navigation-inner gh-inner">
 
-        {{!-- Menu on the left, site title on the right. No search toggle and no
+        {{!-- Search first, then the menu, with the site title on the right. No
         members actions — this site has no subscribe flow. --}}
+        {{> "search-toggle"}}
+
         <nav class="gh-navigation-menu">
             {{navigation}}
         </nav>
