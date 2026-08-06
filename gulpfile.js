@@ -89,6 +89,10 @@ function zipper(done) {
             '!pnpm-workspace.yaml',
             '!AGENTS.md',
             '!CLAUDE.md',
+            // Supacode's per-repository config (worktree setup/archive/delete
+            // hooks). Repo tooling, not theme source, and not a dotfile — so
+            // like local/ it has to be excluded by name.
+            '!supacode.json',
             '!gulpfile.js'
         ]),
         zip(filename),

@@ -364,6 +364,19 @@ pnpm local:reset      # destroy the copy and rebuild it from the snapshot
 | Content volume | `source-sande-local_ghost-content` | `source-sande-local-<dir>_ghost-content` |
 | Snapshot | `local/snapshot/` | **the primary checkout's** `local/snapshot/` |
 
+Creation and teardown are wired to the editor through **`supacode.json`** at the repo root. Supacode reads *and writes* repository settings there when the file exists, and falls back to `~/.supacode/settings.json` otherwise — so committing it means the hooks travel with the repo instead of living in one person's app preferences.
+
+| Key | Runs | Command |
+| --- | --- | --- |
+| `setup` | once after worktree creation | `nvm use` if available, then `pnpm install --frozen-lockfile && pnpm local` |
+| `archive` | before a worktree is archived | `pnpm local:down` — stops the container, keeps its content |
+| `delete` | before a worktree is deleted | `pnpm local:destroy` — drops the content volume too |
+| `run` | the primary repeatable command | `pnpm dev` |
+
+`run`, `setup` and `archive` are the documented keys. **`delete` is inferred** — the Scripts pane exposes a "Runs before a worktree is deleted" field and the app binary carries `deleteScript`, but the published schema does not list it. If the field reads back empty in Supacode's UI, set it there once and the app will rewrite `supacode.json` with whatever it actually calls that key.
+
+None of this is load-bearing: `local:prune` still collects instances for worktrees removed by `git worktree remove`, by an agent, or by anything else that never runs a hook.
+
 The primary checkout deliberately keeps the original names and port, so making this worktree-aware did not orphan an existing local copy. **With no environment set, `local/docker-compose.yml` renders byte-identical to the version before this change** — verified with `docker compose config` — which is what makes that safe.
 
 | Constraint | Detail |
@@ -372,6 +385,7 @@ The primary checkout deliberately keeps the original names and port, so making t
 | **The port is remembered, not recomputed** | Ghost builds every URL it stores from its own `url`, so an instance that moved ports would serve links to the old one. The chosen port is written to `local/.instance.json` (gitignored) and reused; a port already published by this worktree's own container counts as available. |
 | **One snapshot, in the primary checkout** | It mirrors production, not a branch. A per-worktree snapshot would mean every new worktree either re-pulls ~14MB from the live site or has nothing to seed from. Seeding a fresh worktree instance from the shared snapshot takes about five seconds. |
 | **Teardown is a sweep, not a hook** | Deleting a worktree — `git worktree remove`, a GUI, an agent — runs nothing in the repo, so there is nowhere to hang a teardown. `local:prune` (also run by every `local:up`) removes any `source-sande-local-*` instance whose slug is not in `git worktree list`. The primary's volume has no slug in its name, so the pattern cannot match it. |
+| **`supacode.json` is excluded from `pnpm zip`** | It sits at the repo root and is not a dotfile, so `gulpfile.js`'s `**` glob picks it up and ships it inside the theme — verified before the exclusion was added. Same trap as `local/`. |
 | **Do not label the content volume** | The obvious way to record which worktree an instance belongs to is a label on the volume. Don't: Compose treats *any* change to a volume's declared labels as "doesn't match configuration" and prompts **"Recreate (data will be lost)?"** on the next `up`. Adding one would have put the primary checkout's seeded copy at risk the first time anyone pulled. Staleness is derived from the volume name and `git worktree list` for exactly this reason. |
 
 Admin sits at `/ghost/` — **`admin@dmin.com` / `adminadmin`**, defined in `scripts/local-site.mjs`. Throwaway by construction: localhost-only, holding a copy of already-published content, and destroyed by `local:reset`. The password is not `admin` because Ghost enforces a 10-character minimum at setup.

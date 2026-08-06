@@ -1,0 +1,6 @@
+{
+    "run": "pnpm dev",
+    "setup": "if [ -s \"$HOME/.nvm/nvm.sh\" ]; then . \"$HOME/.nvm/nvm.sh\"; nvm use; fi; pnpm install --frozen-lockfile && pnpm local",
+    "archive": "pnpm local:down",
+    "delete": "pnpm local:destroy"
+}
