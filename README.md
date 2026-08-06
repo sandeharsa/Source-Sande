@@ -334,7 +334,7 @@ To pick up new YouTube uploads, run `pnpm videos:refresh` first and commit the r
 A disposable copy of the live site in Docker, so theme changes can be tried against real content — the actual galleries, the real post lengths, the tag mix — without deploying. `local/docker-compose.yml` runs Ghost; `scripts/local-site.mjs` fills it.
 
 ```bash
-pnpm local            # up + seed if empty  → http://localhost:2368
+pnpm local            # up + seed if empty  → http://localhost:2368 in the primary checkout
 pnpm local:snapshot   # refresh the mirror from production (needs .env)
 pnpm local:reset      # destroy the copy and rebuild it from the snapshot
 ```
@@ -342,12 +342,37 @@ pnpm local:reset      # destroy the copy and rebuild it from the snapshot
 | Command | Action |
 | --- | --- |
 | `local` | `local:up`, then seed only if the copy is empty. |
-| `local:up` / `local:down` | Start / stop the container. |
+| `local:up` / `local:down` | Start / stop this worktree's container. `up` prunes stale instances first. |
 | `local:snapshot` | Live site → `local/snapshot/`. The only command that touches production, and it only ever reads. |
 | `local:seed` | `local/snapshot/` → local Ghost. Wipes the local content first. |
 | `local:status` | What the local copy currently holds. |
 | `local:logs` | Follow Ghost's log. |
-| `local:reset` | `down -v` (drops the content volume), up, seed. |
+| `local:reset` | `destroy`, up, seed. |
+| `local:destroy` | Stop this worktree's instance and drop its content volume. |
+| `local:prune` | Drop instances whose worktree no longer exists. |
+| `local:env` | Print the resolved project name, port, container and snapshot path. |
+
+### One instance per worktree
+
+`scripts/local-instance.mjs` resolves the instance identity from the git worktree and passes it to Compose as environment. Nothing has to be set by hand — `pnpm local` in a fresh worktree brings up its own Ghost on its own port against its own content volume, so two branches can be compared side by side.
+
+| Value | Primary checkout | Any other worktree |
+| --- | --- | --- |
+| Project (`COMPOSE_PROJECT_NAME`) | `source-sande-local` | `source-sande-local-<dir>` |
+| Container | `source-sande-ghost` | `source-sande-ghost-<dir>` |
+| Port | 2368 | first free from 2369, then remembered |
+| Content volume | `source-sande-local_ghost-content` | `source-sande-local-<dir>_ghost-content` |
+| Snapshot | `local/snapshot/` | **the primary checkout's** `local/snapshot/` |
+
+The primary checkout deliberately keeps the original names and port, so making this worktree-aware did not orphan an existing local copy. **With no environment set, `local/docker-compose.yml` renders byte-identical to the version before this change** — verified with `docker compose config` — which is what makes that safe.
+
+| Constraint | Detail |
+| --- | --- |
+| **`.git` is a file in a linked worktree** | The compose file masks `.git` with an anonymous volume, the same trick used for `node_modules` — Ghost's theme reader walks every file under a theme dir, and the repo is mounted *as* the theme. That mask assumes `.git` is a **directory**. In a worktree it is a file, and Docker refuses to mount a directory onto a file: the container fails to start with `not a directory`, and `--wait` sits there until it gives up. `local-instance.mjs` generates `local/.compose.worktree.yml`, which replaces that one entry with a bind of an empty file. Compose merges `volumes` by target path, so it replaces rather than appends. |
+| **The port is remembered, not recomputed** | Ghost builds every URL it stores from its own `url`, so an instance that moved ports would serve links to the old one. The chosen port is written to `local/.instance.json` (gitignored) and reused; a port already published by this worktree's own container counts as available. |
+| **One snapshot, in the primary checkout** | It mirrors production, not a branch. A per-worktree snapshot would mean every new worktree either re-pulls ~14MB from the live site or has nothing to seed from. Seeding a fresh worktree instance from the shared snapshot takes about five seconds. |
+| **Teardown is a sweep, not a hook** | Deleting a worktree — `git worktree remove`, a GUI, an agent — runs nothing in the repo, so there is nowhere to hang a teardown. `local:prune` (also run by every `local:up`) removes any `source-sande-local-*` instance whose slug is not in `git worktree list`. The primary's volume has no slug in its name, so the pattern cannot match it. |
+| **Do not label the content volume** | The obvious way to record which worktree an instance belongs to is a label on the volume. Don't: Compose treats *any* change to a volume's declared labels as "doesn't match configuration" and prompts **"Recreate (data will be lost)?"** on the next `up`. Adding one would have put the primary checkout's seeded copy at risk the first time anyone pulled. Staleness is derived from the volume name and `git worktree list` for exactly this reason. |
 
 Admin sits at `/ghost/` — **`admin@dmin.com` / `adminadmin`**, defined in `scripts/local-site.mjs`. Throwaway by construction: localhost-only, holding a copy of already-published content, and destroyed by `local:reset`. The password is not `admin` because Ghost enforces a 10-character minimum at setup.
 
@@ -372,7 +397,7 @@ Admin sits at `/ghost/` — **`admin@dmin.com` / `adminadmin`**, defined in `scr
 | **`NODE_ENV=development` is load-bearing** | It disables Ghost's Handlebars template cache — edit a `.hbs`, refresh, see it, no restart and no upload. It is also what allows SQLite; Ghost 6 requires MySQL in production. Run `pnpm dev` alongside for CSS. |
 | **Staff 2FA is off** | Ghost 6 emails a device-verification code on staff sign-in. There is no mail transport in the container, so `security__staffDeviceVerification` is disabled — otherwise every login after the first fails, seeding included. |
 | **`routes.yaml` uploads cleanly here** | Seeding uses an owner **session**, not an API token, so the `POST` that returns 403 against production (§5) just works. The local copy therefore gets `/txt/` automatically; production still needs the manual step. |
-| **Port** | `GHOST_LOCAL_PORT` overrides `2368` for both the published port and the `url` Ghost advertises — set it to run alongside another local Ghost. It must be set for every `local:*` command in that shell, since the seeder builds its URLs from it. |
+| **Port** | Resolved per worktree (see above), so nothing needs setting by hand. `GHOST_LOCAL_PORT` still overrides it for both the published port and the `url` Ghost advertises; set that way it must be set for every `local:*` command in the shell, since the seeder builds its URLs from it too. |
 
 ---
 

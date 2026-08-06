@@ -3,6 +3,12 @@
 #
 # The Ghost version is pinned to match production. When the live site upgrades,
 # bump this tag so the local copy keeps reproducing what production renders.
+#
+# Every identity in here is a variable so that one instance can run per git
+# worktree. `scripts/local-instance.mjs` fills them in — including
+# COMPOSE_PROJECT_NAME, which outranks the `name` below. Running plain
+# `docker compose -f local/docker-compose.yml …` still works and lands on the
+# primary checkout's instance, which is what the defaults describe.
 
 name: source-sande-local
 
@@ -26,7 +32,7 @@ services:
         depends_on:
             init:
                 condition: service_completed_successfully
-        container_name: source-sande-ghost
+        container_name: ${GHOST_LOCAL_CONTAINER:-source-sande-ghost}
         restart: unless-stopped
         # The image's entrypoint, when it starts as root, does `chown -R` over the
         # whole content dir before dropping to `node` — which fails hard against the
@@ -62,8 +68,10 @@ services:
             # this volume to get a clean slate.
             - ghost-content:/var/lib/ghost/content
 
-            # The mirror, read-only, copied into the content volume by the seeder.
-            - ./snapshot:/snapshot:ro
+            # The mirror, read-only, copied into the content volume by the
+            # seeder. A linked worktree has no snapshot of its own, so the
+            # resolver points this at the primary checkout's copy.
+            - ${GHOST_LOCAL_SNAPSHOT:-./snapshot}:/snapshot:ro
 
             # The working tree *is* the installed theme. Read-only: Ghost only
             # ever reads theme files, and this stops a container-side mishap
@@ -80,6 +88,11 @@ services:
             # local/ holds the 14MB snapshot; it is not theme source and Ghost
             # has no business scanning it.
             - /var/lib/ghost/content/themes/source-sande/local
+
+            # NOTE: the .git mask above assumes .git is a DIRECTORY. In a linked
+            # worktree it is a file, and Docker will not mount a directory onto
+            # a file — the container fails to start. local-instance.mjs
+            # generates an override that swaps that one entry for a file bind.
         healthcheck:
             test:
                 [
@@ -91,5 +104,10 @@ services:
             retries: 30
             start_period: 20s
 
+# Deliberately carries no labels. Adding any to a volume definition makes
+# Compose decide the existing volume "doesn't match configuration" and prompt
+# "Recreate (data will be lost)?" on the next up — which would hit the primary
+# checkout's seeded copy. `local:prune` identifies stale instances from the
+# volume name and `git worktree list` instead.
 volumes:
     ghost-content:

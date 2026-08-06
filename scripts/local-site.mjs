@@ -21,18 +21,24 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
+import {resolveInstance} from './local-instance.mjs';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const localDir = path.join(root, 'local');
-const snapshotDir = path.join(localDir, 'snapshot');
+
+// One instance per worktree — container name, port and snapshot location all
+// come from the same resolver the compose wrapper uses, so these can never
+// drift apart. The snapshot itself is shared: it mirrors production, not a
+// branch, so it always resolves to the primary checkout's `local/snapshot/`.
+const instance = resolveInstance();
+const snapshotDir = instance.snapshotDir;
 const snapshotFile = path.join(snapshotDir, 'content.json');
+const CONTAINER = instance.container;
 
-// Must match container_name in local/docker-compose.yml.
-const CONTAINER = 'source-sande-ghost';
-
-// GHOST_LOCAL_PORT must match what docker-compose.yml published, since Ghost's
-// own `url` is built from it — a mismatch means every generated link is wrong.
-const LOCAL_PORT = process.env.GHOST_LOCAL_PORT || '2368';
+// The port has to match what docker-compose.yml published, since Ghost's own
+// `url` is built from it — a mismatch means every generated link is wrong.
+const LOCAL_PORT = process.env.GHOST_LOCAL_PORT || String(instance.port);
 const LOCAL_URL = (process.env.GHOST_LOCAL_URL || `http://localhost:${LOCAL_PORT}`).replace(/\/$/, '');
 
 // Throwaway credentials for the local container's owner account. Not a secret:
