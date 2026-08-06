@@ -4,13 +4,30 @@
     const burger = navigation.querySelector('.gh-burger');
     if (!burger) return;
 
+    /* The burger and its overlay only exist below this width in screen.css.
+       Above it the menu is a plain header row again, so the open state must not
+       survive the crossing: the scroll lock would leave the page unscrollable
+       until a reload, and it also breaks the scrollbar compensation sodo-search
+       applies when its popup opens (README §6). */
+    const isMobile = window.matchMedia('(max-width: 767px)');
+
+    function close() {
+        navigation.classList.remove('is-open');
+        document.documentElement.style.overflowY = null;
+    }
+
     burger.addEventListener('click', function () {
         if (!navigation.classList.contains('is-open')) {
             navigation.classList.add('is-open');
             document.documentElement.style.overflowY = 'hidden';
         } else {
-            navigation.classList.remove('is-open');
-            document.documentElement.style.overflowY = null;
+            close();
+        }
+    });
+
+    isMobile.addEventListener('change', function (event) {
+        if (!event.matches) {
+            close();
         }
     });
 })();

@@ -193,6 +193,10 @@ The site chrome carries **no members UI**. There is no Sign in / Subscribe butto
 
 `partials/search-toggle.hbs` is included as the **first** child of `.gh-navigation-inner`, so the search button is the left-most item in the header. It carries `data-ghost-search`, which Ghost's own sodo-search binds to — it needs **no `config.custom` setting**, which matters because that list is full at 20 (§7). Below 768px the nav menu collapses into the burger overlay, so the button is pinned to the top row instead: it must stay reachable with the menu closed.
 
+The one piece of theme code the search needs is a **stylesheet warm-up** in `default.hbs`, immediately after `{{ghost_head}}`. sodo-search renders its popup into a `srcdoc` iframe and links its stylesheet in that iframe's head at the same moment it mounts the markup; Safari paints the iframe body without waiting on that link, so a cold CDN fetch shows as a flash of unstyled search UI on first click. The script reads the URL sodo-search advertises on its own script tag (`data-styles`) and preloads it, so the in-iframe link resolves from cache. It must stay **after** `{{ghost_head}}` — that is what emits the script tag it reads — and it no-ops if the attribute ever goes away. Do not hardcode the CDN URL; a self-hosted Ghost can serve sodo-search from its own origin.
+
+The burger menu in `assets/js/main.js` scroll-locks the page with `overflow-y: hidden` on `<html>`, and **must release that lock when the viewport crosses back above 768px** — it listens on `matchMedia('(max-width: 767px)')` to do so. Without that, widening the window with the menu open leaves the page unscrollable until a reload, and it corrupts the search popup too: sodo-search locks with `body { overflow: hidden }` plus a `margin-right` equal to the scrollbar width, so with `<html>` already locked the compensation is applied against a scrollbar that is no longer taking space and the whole layout squeezes sideways.
+
 Removing the members markup is what forces the `config.custom` deletions in §7 — the settings that fed it no longer have a reachable reference.
 
 ### 6.1. Dark mode
