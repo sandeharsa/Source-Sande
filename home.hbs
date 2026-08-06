@@ -10,7 +10,34 @@
             {{> "components/home-writing"}}
         </div>
     </section>
-    {{> "components/home-bio"}}
-    {{> "components/home-photography"}}
-    {{> "components/home-videos"}}
+    {{!-- The three stacked blocks are reorderable from Design & branding →
+    Homepage (@custom.section_order). Ghost custom settings have no reorder
+    control and no list type, so the six permutations are spelled out as a
+    select and matched here. The lead row above stays pinned. --}}
+    {{#match @custom.section_order "About, Video, Photography"}}
+        {{> "components/home-bio"}}
+        {{> "components/home-videos"}}
+        {{> "components/home-photography"}}
+    {{else match @custom.section_order "Photography, About, Video"}}
+        {{> "components/home-photography"}}
+        {{> "components/home-bio"}}
+        {{> "components/home-videos"}}
+    {{else match @custom.section_order "Photography, Video, About"}}
+        {{> "components/home-photography"}}
+        {{> "components/home-videos"}}
+        {{> "components/home-bio"}}
+    {{else match @custom.section_order "Video, About, Photography"}}
+        {{> "components/home-videos"}}
+        {{> "components/home-bio"}}
+        {{> "components/home-photography"}}
+    {{else match @custom.section_order "Video, Photography, About"}}
+        {{> "components/home-videos"}}
+        {{> "components/home-photography"}}
+        {{> "components/home-bio"}}
+    {{else}}
+        {{!-- "About, Photography, Video" — also the fallback if the setting is unset --}}
+        {{> "components/home-bio"}}
+        {{> "components/home-photography"}}
+        {{> "components/home-videos"}}
+    {{/match}}
 </main>

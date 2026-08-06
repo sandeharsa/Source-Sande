@@ -59,6 +59,10 @@ grep -rn "hash-photography" --include="*.hbs" --include="*.yaml" .
 
 Inside its column the lead post is a single stack — meta (`Latest · YYYY/MM/DD · tag`), title, excerpt, feature image, reading time. The writing list is title-left / date-right, `YYYY/MM/DD`, and shows posts 2–10 via `from="2"`, so its `{{#get}}` filter has to stay identical to the hero's or the lead post appears twice.
 
+**The three stacked blocks below the lead row are reorderable in Design & branding** via `@custom.section_order` (§7). Ghost custom settings offer no drag-to-reorder control and no list type — only `select`, `boolean`, `color`, `image`, `text` — so all six permutations of About / Photography / Video are spelled out as select options and matched in `home.hbs`, one `{{#match}}` branch per order. The `{{else}}` branch is the default order and also covers an unset value. **Adding a fourth stacked block means rewriting this as something other than an exhaustive match** — four blocks is 24 permutations, which is not a usable dropdown.
+
+The lead row is deliberately **not** part of the ordering: it is a two-column grid with its own container, structurally unlike the three full-width blocks, and including it would multiply the option count.
+
 Every section heading is editable in Design & branding — see the `*_heading` settings in §7. The `Latest` label and the "see all" link labels are not; they are translation strings.
 
 `/jpeg/` is an ordinary Ghost **page**, not a route defined here — see §5.
@@ -182,11 +186,14 @@ Removing the members markup is what forces the `config.custom` deletions in §7 
 | `header_text`, `background_image` | Reachable only from `partials/components/header-content.hbs` → `partials/components/header.hbs`, which no template includes since the homepage rewrite. |
 | `navigation_layout` | The three upstream layouts (logo left / middle / stacked) were replaced by the single fixed right-aligned title in §6. `default.hbs` no longer passes `navigationLayout`. |
 | `signup_heading`, `signup_subheading` | Fed only the footer signup block and `components/cta.hbs`, both removed. |
+| `show_publication_info_sidebar` | Nothing was wrong with it — the theme was at the hard cap of 20 settings, so `section_order` could only be added by spending its slot. It was the cheapest of the 20: it defaulted to `false`, and it only toggled the archive-page sidebar (site icon, title, description, recommendations) on `index`, `author` and `tag`. |
 
 | Rule | Detail |
 | --- | --- |
 | Reachability | gscan resolves a custom setting as "used" only if it is referenced from a template **reachable from a real entry template**. A reference inside an orphaned partial does not count. |
 | Consequence | Every entry in `config.custom` must be referenced from a reachable template, or the theme fails validation with `GS100-NO-UNUSED-CUSTOM-THEME-SETTING`. |
+| Hard cap of 20 | gscan fails with `GS010-PJ-CUST-THEME-SETTINGS-LIMIT` above 20 entries (`gscan/lib/checks/010-package-json.js`). **The theme sits at exactly 20** — every new setting has to buy out an existing one, which is what happened to `show_publication_info_sidebar`. |
+| No reorder control | Setting types are limited to `select`, `boolean`, `color`, `image`, `text`. There is no drag-to-reorder, list or repeater type; ordering has to be encoded as select options (§3). |
 
 **Deleted partial:** `components/cta.hbs`. It referenced `signup_heading` / `signup_subheading`, so leaving it would have pointed at settings no longer declared.
 
@@ -199,8 +206,11 @@ Removing the members markup is what forces the `config.custom` deletions in §7 
 | `about_heading` | text | `components/home-bio.hbs` |
 | `photography_heading` | text | `components/home-photography.hbs` |
 | `video_heading` | text | `components/home-videos.hbs` |
+| `section_order` | select | `home.hbs` — six permutations, see §3 |
 
-Each is read by exactly one partial, and every one of those partials is reachable only through `home.hbs` — drop an include and its settings become unused, which fails validation.
+`components/post-list.hbs` still accepts a `showSidebar` parameter and still contains the `aside.gh-sidebar` block, but **no reachable template passes it a truthy value any more**, so `.has-sidebar` can no longer be produced. The matching CSS is left in place: the live layout rules are written as `:not(.has-sidebar)`, so removing the class would mean rewriting selectors across `assets/css/screen.css` rather than deleting a block.
+
+The `*_heading` and `about_*` settings are each read by exactly one partial, and every one of those partials is reachable only through `home.hbs` — drop an include and its settings become unused, which fails validation.
 
 The four `*_heading` settings carry the English string as their `default` and the templates fall back to `{{t "..."}}` when the field is blank, so clearing one in Admin restores the translated heading rather than rendering an empty `<h2>`.
 

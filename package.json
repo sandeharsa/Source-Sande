@@ -175,9 +175,18 @@
                 "default": true,
                 "group": "homepage"
             },
-            "show_publication_info_sidebar": {
-                "type": "boolean",
-                "default": false,
+            "section_order": {
+                "type": "select",
+                "description": "Order of the About, Photography and Video blocks below the lead row.",
+                "options": [
+                    "About, Photography, Video",
+                    "About, Video, Photography",
+                    "Photography, About, Video",
+                    "Photography, Video, About",
+                    "Video, About, Photography",
+                    "Video, Photography, About"
+                ],
+                "default": "About, Photography, Video",
                 "group": "homepage"
             },
             "writing_heading": {

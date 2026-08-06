@@ -11,7 +11,7 @@
     "show_images_in_feed": true,
     "show_author": true,
     "show_publish_date": true,
-    "show_publication_info_sidebar": false,
+    "section_order": "About, Photography, Video",
 
     "writing_heading": "Recent Writing",
     "about_heading": "About",
