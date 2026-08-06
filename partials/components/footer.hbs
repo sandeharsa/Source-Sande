@@ -1,7 +1,7 @@
 <footer class="gh-footer{{#match @custom.header_and_footer_color "Accent color"}} has-accent-color{{/match}} gh-outer">
     <div class="gh-footer-inner gh-inner">
 
-        {{!-- Single bar: social links on the left, site title on the right, nothing in between. --}}
+        {{!-- Single bar: social links on the left, email address on the right, nothing in between. --}}
         <div class="gh-footer-bar">
             <div class="gh-social-links">
                 {{#social_accounts @site}}
@@ -13,13 +13,20 @@
                     </a>
                 {{/social_accounts}}
             </div>
-            <span class="gh-footer-logo is-title">
-                {{#if @site.logo}}
-                    <img src="{{@site.logo}}" alt="{{@site.title}}">
-                {{else}}
-                    {{@site.title}}
-                {{/if}}
-            </span>
+            {{!-- The right-hand slot is the email address, not the site title.
+            Deliberately not a mailto: link — the button copies the address and
+            assets/js/footer-email.js flashes the confirmation chip. The address
+            is plain text either way, so it still reads without JS; the button is
+            then inert, like the burger menu. --}}
+            <div class="gh-footer-email" data-copied-label="{{t "Copied"}}">
+                <button class="gh-footer-email-button is-title" type="button">
+                    <span class="gh-footer-email-address">sande@edn.as</span>
+                    <span class="gh-footer-email-action">{{t "Copy email address"}}</span>
+                </button>
+                {{!-- Filled by JS on success — an empty live region is what makes
+                a repeat copy announce again. --}}
+                <span class="gh-footer-email-copied" role="status"></span>
+            </div>
         </div>
 
     </div>

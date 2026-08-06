@@ -2559,8 +2559,8 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
 
 /* 20.2. Footer bar */
 
-/* Social links on the left, site title on the right. The title stays hard right
-   even when no social accounts are configured and the first cell is empty. */
+/* Social links on the left, email address on the right. The address stays hard
+   right even when no social accounts are configured and the first cell is empty. */
 .gh-footer-bar {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -2572,19 +2572,6 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
     border-block: 1px solid var(--color-border);
 }
 
-.gh-footer-logo {
-    position: relative;
-    font-family: var(--gh-font-heading, var(--font-sans));
-    font-size: calc(2.4rem * var(--factor, 1));
-    font-weight: 725;
-    letter-spacing: -0.015em;
-    white-space: nowrap;
-}
-
-.gh-footer-logo img {
-    max-height: 40px;
-}
-
 @media (max-width: 599px) {
     .gh-footer-bar {
         grid-template-columns: 1fr;
@@ -2593,7 +2580,110 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
     }
 }
 
-/* 20.3. Social links */
+/* 20.3. Footer email */
+
+/* Occupies the slot the site title used to, and keeps its typography so the bar
+   stays balanced — `is-title` on the button is what carries the title-font
+   design setting, exactly as on the old .gh-footer-logo.
+
+   The confirmation chip is absolutely positioned above the address so that
+   showing it cannot reflow the bar. */
+.gh-footer-email {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.gh-footer-email-button {
+    padding: 0;
+    font-family: var(--gh-font-heading, var(--font-sans));
+    font-size: calc(2.4rem * var(--factor, 1));
+    font-weight: 725;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: inherit;
+    cursor: pointer;
+    background-color: transparent;
+    border: 0;
+    transition: opacity 0.2s ease;
+}
+
+.gh-footer-email-button:hover {
+    opacity: 0.8;
+}
+
+.gh-footer-email-button:focus-visible {
+    outline: 2px solid var(--ghost-accent-color);
+    outline-offset: 4px;
+}
+
+/* Visually hidden — it names the action for screen readers, which would
+   otherwise get the address alone as the button's whole label. */
+.gh-footer-email-action {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Sits beside the address rather than above it: the bar's padding is shorter
+   than the chip, so anything stacked over the address crosses the top rule. The
+   middle of the bar is empty by design (§6) and this only borrows it for 2s. */
+.gh-footer-email-copied {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 14px);
+    padding: 4px 10px;
+    font-size: 1.3rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--color-secondary-text);
+    pointer-events: none;
+    background-color: var(--background-color);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    opacity: 0;
+    transform: translate(6px, -50%);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.gh-footer-email.is-copied .gh-footer-email-copied {
+    opacity: 1;
+    transform: translate(0, -50%);
+}
+
+@media (max-width: 599px) {
+    /* The bar is a single start-aligned column at this width, so there is no
+       room to the left of the address — the chip goes on the other side. */
+    .gh-footer-email {
+        justify-content: flex-start;
+    }
+
+    .gh-footer-email-copied {
+        right: auto;
+        left: calc(100% + 14px);
+        transform: translate(-6px, -50%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gh-footer-email-button,
+    .gh-footer-email-copied {
+        transition: none;
+    }
+
+    .gh-footer-email-copied,
+    .gh-footer-email.is-copied .gh-footer-email-copied {
+        transform: translate(0, -50%);
+    }
+}
+
+/* 20.4. Social links */
 
 .gh-social-links {
     display: flex;

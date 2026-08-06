@@ -187,7 +187,7 @@ The site chrome carries **no members UI**. There is no Sign in / Subscribe butto
 | Region | Contents |
 | --- | --- |
 | Header (`components/navigation.hbs`) | Search toggle hard left, then the nav menu, site title hard right. Fixed layout class `is-right-logo`, whose grid is `auto 1fr auto`. Burger menu below 768px, where the search stays in the top row to the left of the title and the burger sits right. |
-| Footer (`components/footer.hbs`) | One bar: social links left, site title right. Nothing in the middle — no signup block, no secondary nav, no "Powered by Ghost". |
+| Footer (`components/footer.hbs`) | One bar: social links left, click-to-copy email address right (§6.2). Nothing in the middle — no signup block, no secondary nav, no "Powered by Ghost". |
 | Floating (`components/color-scheme-toggle.hbs`) | Light/dark switch, fixed bottom right on every template (§6.1). |
 | Homepage (`components/home-newsletter.hbs`) | Signup card, last block. Members-gated; see §3. |
 
@@ -219,6 +219,22 @@ Dark mode is a **visitor** preference, not a site setting — it adds no entry t
 | Hard-coded light surfaces | `.gh-dropdown` (§6.3 of the stylesheet) is a `#fff` card with `color: #15171a !important`. It has an explicit dark override in §24. Anything else added with a literal light color needs the same. |
 | Label | `{{t "Toggle dark mode"}}` is deliberately absent from `locales/` for the reason given in §3 — it falls back to the English key. |
 | No JS, no switch | The button renders but does nothing, exactly like the existing burger menu. |
+
+### 6.2. Footer email
+
+The right-hand slot in the footer bar is the address **`sande@edn.as`**, not the site title. It is **hardcoded in `components/footer.hbs`** — `config.custom` is full at 20 (§7), so there is no setting to hold it, and changing the address means a theme edit and a redeploy. That is the main argument for keeping a forwarding alias there rather than a real mailbox.
+
+`.gh-footer-logo` and its `@site.logo` branch are gone with it: the footer no longer renders the site logo or title in any form. The button keeps the old slot's typography and its `is-title` class, so the title-font design setting still applies and the bar keeps its balance.
+
+| Constraint | Detail |
+| --- | --- |
+| Not a `mailto:` | Clicking copies the address instead of opening a mail client. There is no `<a href="mailto:">` anywhere in the theme. |
+| **Not obfuscation** | The address is plain text in the served HTML, on **every** page, because the footer is in `default.hbs`. Click-to-copy is an ergonomic choice, not an anti-harvesting one — a scraper reads it exactly as easily as a `mailto:` link. The protection is that the address is a disposable alias, not that it is hidden. Assembling it in JS instead would hide it from plain-HTTP scrapers but would leave no-JS visitors with an empty footer. |
+| Copy path | `assets/js/footer-email.js` → `navigator.clipboard.writeText`, falling back to a throwaway `<textarea>` + `document.execCommand('copy')` on a non-secure origin or a rejected promise. If both fail it selects the address so it can still be copied by hand — the click is never a no-op. |
+| Confirmation chip | `.gh-footer-email-copied`, absolutely positioned so revealing it cannot reflow the bar. It sits to the **left** of the address, in the empty middle of the bar, and flips to the right below 600px where the bar is a single start-aligned column — stacking it above the address instead puts it across the bar's top rule, because the chip is taller than the bar's padding. `role="status"`, and it is filled **from empty** by JS on every copy — a live region that already holds its text does not reliably re-announce. The text comes from `data-copied-label` on the wrapper so it stays a `{{t}}` string. |
+| Accessible name | The address alone would not say what the button does, so a visually-hidden `.gh-footer-email-action` span adds the verb. |
+| Strings | `{{t "Copied"}}` and `{{t "Copy email address"}}` are deliberately absent from `locales/`, for the reason in §3 — they fall back to the English key. |
+| No JS, no copy | The button renders and is inert, like the burger menu and the dark-mode switch. The address is still readable, which is why it stays in the markup as text. |
 
 ## 7. Custom settings
 

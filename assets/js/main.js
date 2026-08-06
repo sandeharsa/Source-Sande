@@ -20,6 +20,11 @@
     colorScheme();
 })();
 
+/* Click-to-copy footer email */
+(function () {
+    footerEmail();
+})();
+
 /* Add lightbox to gallery images */
 (function () {
     lightbox(
