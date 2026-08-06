@@ -52,6 +52,7 @@ production stylesheet in assets/built/screen.css
   23.4. Recent writing
   23.5. Photography grid
   23.6. Video grid
+  23.7. Newsletter
 24. Color scheme toggle
 
 */
@@ -3510,6 +3511,190 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
         border-left-width: 18px;
         border-top-width: 11px;
         border-bottom-width: 11px;
+    }
+}
+
+
+/* 23.7. Newsletter
+/* ---------------------------------------------------------- */
+
+/* A card that sits slightly above the page background rather than a fixed
+   colour, so it reads as a panel on both light and dark backgrounds. */
+.gh-home-newsletter-card {
+    padding: clamp(28px, 4vw, 48px);
+    background-color: rgb(255 255 255 / 0.55);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.has-light-text .gh-home-newsletter-card,
+.is-dark-mode .gh-home-newsletter-card {
+    background-color: rgb(255 255 255 / 0.06);
+}
+
+.gh-home-newsletter-title {
+    font-size: clamp(2.2rem, 2.4vw, 2.8rem);
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    margin: 0;
+}
+
+/* Capped at the same measure as the bio text rather than running the full
+   width of the card, which is where this departs from the reference. */
+.gh-home-newsletter-text {
+    font-size: 1.8rem;
+    line-height: 1.5;
+    color: var(--color-secondary-text);
+    max-width: 900px;
+    margin: 12px 0 0;
+}
+
+/* The field is the bordered box; the button is inset inside it. */
+.gh-home-newsletter-form {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 56px;
+    margin-top: clamp(20px, 2.5vw, 28px);
+    background-color: var(--background-color);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.gh-home-newsletter-form.success {
+    pointer-events: none;
+}
+
+.gh-home-newsletter-form.error {
+    border-color: red;
+}
+
+/* Visually hidden — the placeholder is not a label. */
+.gh-home-newsletter-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.gh-home-newsletter-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0 20px;
+    font-family: inherit;
+    font-size: 1.7rem;
+    letter-spacing: -0.008em;
+    line-height: 1.1;
+    color: var(--color-primary-text);
+    background-color: transparent;
+    border: 0;
+    border-radius: 4px;
+    outline: none;
+}
+
+.gh-home-newsletter-input::placeholder {
+    color: var(--color-secondary-text);
+}
+
+.gh-home-newsletter-form.success .gh-home-newsletter-input {
+    opacity: 0.5;
+}
+
+.gh-home-newsletter-button {
+    flex: 0 0 auto;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 148px;
+    height: 44px;
+    margin: 5px;
+    padding: 0 24px;
+    font-family: inherit;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--background-color);
+    cursor: pointer;
+    background-color: var(--color-primary-text);
+    border: 0;
+    border-radius: 3px;
+}
+
+.gh-home-newsletter-button:hover {
+    opacity: 0.85;
+}
+
+/* Submit → loader → "Email sent", driven by the classes Ghost's members.js
+   puts on the form. Same state machine as .gh-form in §4. */
+.gh-home-newsletter-button svg {
+    display: none;
+    position: absolute;
+    width: 20px;
+    height: 20px;
+}
+
+.gh-home-newsletter-button > span:last-child {
+    display: none;
+}
+
+.gh-home-newsletter-form:is(.loading, .success) .gh-home-newsletter-button > span:first-child {
+    visibility: hidden;
+}
+
+.gh-home-newsletter-form.loading .gh-home-newsletter-button svg:first-of-type {
+    display: block;
+}
+
+.gh-home-newsletter-form.success .gh-home-newsletter-button > span:first-child {
+    display: none;
+}
+
+.gh-home-newsletter-form.success .gh-home-newsletter-button > span:last-child {
+    display: inline;
+}
+
+.gh-home-newsletter-error {
+    position: absolute;
+    top: 100%;
+    width: 100%;
+    margin-top: 10px;
+    font-size: 1.4rem;
+    line-height: 1.4;
+    color: red;
+}
+
+.gh-home-newsletter-error:empty {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .gh-home-newsletter-form {
+        height: auto;
+        flex-direction: column;
+        align-items: stretch;
+        background-color: transparent;
+        border: 0;
+    }
+
+    .gh-home-newsletter-input {
+        height: 52px;
+        background-color: var(--background-color);
+        border: 1px solid var(--color-border);
+    }
+
+    .gh-home-newsletter-button {
+        height: 52px;
+        margin: 12px 0 0;
+        border-radius: 4px;
     }
 }
 

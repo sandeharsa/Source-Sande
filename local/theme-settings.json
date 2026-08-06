@@ -6,7 +6,6 @@
     "title_font": "Modern sans-serif",
     "body_font": "Modern sans-serif",
 
-    "header_style": "Landing",
     "post_feed_style": "List",
     "show_images_in_feed": true,
     "show_author": true,
@@ -19,6 +18,8 @@
     "about_image": "",
     "photography_heading": "Selected Photography",
     "video_heading": "Recent Video Work",
+    "newsletter_heading": "The newsletter",
+    "newsletter_description": "Long-form writing on technology, culture, and everything around them. No schedule. Sent when there's something worth saying.",
 
     "show_post_metadata": true,
     "enable_drop_caps_on_posts": false,

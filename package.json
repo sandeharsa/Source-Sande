@@ -131,25 +131,6 @@
                 ],
                 "default": "Modern sans-serif"
             },
-            "header_style": {
-                "type": "select",
-                "options": [
-                    "Landing",
-                    "Highlight",
-                    "Magazine",
-                    "Search",
-                    "Off"
-                ],
-                "description": "Landing is recommended for all sites, Highlight & Magazine for those with more content",
-                "default": "Landing",
-                "group": "homepage"
-            },
-            "show_featured_posts": {
-                "type": "boolean",
-                "default": false,
-                "group": "homepage",
-                "visibility": "header_style:[Highlight, Magazine]"
-            },
             "post_feed_style": {
                 "type": "select",
                 "options": [
@@ -221,6 +202,18 @@
                 "type": "text",
                 "description": "Heading above the homepage video row.",
                 "default": "Recent Video Work",
+                "group": "homepage"
+            },
+            "newsletter_heading": {
+                "type": "text",
+                "description": "Heading above the homepage newsletter form.",
+                "default": "The newsletter",
+                "group": "homepage"
+            },
+            "newsletter_description": {
+                "type": "text",
+                "description": "Text below the newsletter heading. Leave empty to show the form on its own.",
+                "default": "Long-form writing on technology, culture, and everything around them. No schedule. Sent when there's something worth saying.",
                 "group": "homepage"
             },
             "show_post_metadata": {

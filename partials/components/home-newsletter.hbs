@@ -1,0 +1,40 @@
+{{!-- Newsletter signup — the last block on the homepage. Heading and
+description come from Design & branding → Homepage (@custom.newsletter_heading
+and @custom.newsletter_description); clearing the heading falls back to the
+translated string, and clearing the description drops the paragraph.
+
+Guarded on members: with members disabled Ghost ships no members.js, so the
+form would post nowhere. Signed-in members are already subscribed, so they get
+nothing. Ghost's members.js toggles .loading / .success / .error on the form
+element and fills [data-members-error] — the states are styled in §22.7. --}}
+{{#if @site.members_enabled}}
+    {{#unless @member}}
+        <section class="gh-home-newsletter gh-outer">
+            <div class="gh-home-newsletter-inner gh-inner">
+                <div class="gh-home-newsletter-card">
+                    <h2 class="gh-home-newsletter-title is-title">{{#if @custom.newsletter_heading}}{{@custom.newsletter_heading}}{{else}}{{t "The newsletter"}}{{/if}}</h2>
+                    {{#if @custom.newsletter_description}}
+                        <p class="gh-home-newsletter-text is-body">{{@custom.newsletter_description}}</p>
+                    {{/if}}
+                    <form class="gh-home-newsletter-form" data-members-form>
+                        <label class="gh-home-newsletter-label" for="home-newsletter-email">{{t "Email"}}</label>
+                        <input class="gh-home-newsletter-input"
+                            id="home-newsletter-email"
+                            name="email"
+                            type="email"
+                            placeholder="your@email.com"
+                            autocomplete="email"
+                            required
+                            data-members-email>
+                        <button class="gh-home-newsletter-button" type="submit" aria-label="{{t "Subscribe"}}">
+                            <span>{{t "Subscribe"}}</span>
+                            {{> "icons/loader"}}
+                            <span>{{t "Email sent"}}</span>
+                        </button>
+                        <p class="gh-home-newsletter-error" data-members-error></p>
+                    </form>
+                </div>
+            </div>
+        </section>
+    {{/unless}}
+{{/if}}
