@@ -138,10 +138,27 @@ routes:
 | Constraint | Detail |
 | --- | --- |
 | Channel, not collection | A second **collection** takes permalink ownership of every post it matches and rewrites those post URLs. A **channel** supplies the paginated context `txt.hbs` needs while leaving existing `/{slug}/` permalinks untouched. Do not convert this to a collection. |
-| Upload is manual | `routes.yaml` **cannot** be uploaded through the Admin API. `POST /ghost/api/admin/settings/routes/yaml/` returns `403 NoPermissionError` for API-token auth; the endpoint requires a logged-in Owner/Admin session. `GET` on the same endpoint *does* work with a token. |
+| Upload is manual | `routes.yaml` **cannot** be uploaded through the Admin API. `POST /ghost/api/admin/settings/routes/yaml/` returns `403 NoPermissionError` for API-token auth; the endpoint requires a logged-in Owner/Admin session. `GET` on the same endpoint *does* work with a token. (The local mirror seeds routes automatically — it holds an owner session rather than a token. See §10.) |
 | Where to upload | Ghost Admin → Settings → Advanced → Labs → Routes |
 | Failure mode | Until `routes.yaml` is uploaded, `/txt/` returns 404 even though the template ships in the theme. Uploading the theme does **not** upload routes. |
 | Removing a route | Same manual step, and the theme cannot do it for you. Until the new `routes.yaml` is uploaded, `/mov/` keeps resolving against the live route table; with `mov.hbs` gone Ghost falls back to `index.hbs`, so the URL lingers as an empty post feed rather than 404ing. **Upload the theme and the routes together.** |
+
+### Hiding the container page
+
+`home-jpeg` is a **content container**, not a destination — `home-photography.hbs` renders its whole body into the homepage grid (§3), so it has no reason to exist as its own URL. It cannot be hidden by unpublishing: `{{#get "pages" filter="slug:home-jpeg"}}` reads the Content API, which returns published content only, so a draft blanks the homepage grid. Members-gating fails for the same reason — Ghost strips `html` from gated content inside `{{#get}}` too (and there is no members UI, §6).
+
+`redirects.yaml` handles it instead. Ghost's redirect middleware runs **before** site routing, so the public URL 301s to `/jpeg/` while the internal `{{#get}}` lookup — which never goes through HTTP — is unaffected.
+
+```yaml
+301:
+  ^/home-jpeg/?$: /jpeg/
+```
+
+| Constraint | Detail |
+| --- | --- |
+| Upload is manual | Same as `routes.yaml`: uploading the theme does **not** upload redirects. Ghost Admin → Settings → Advanced → Labs → Redirects. |
+| Regex, not literal | The literal key `/home-jpeg/` only matches the trailing-slash form. The `^…/?$` pattern catches both, so `/home-jpeg` does not slip through Ghost's trailing-slash normaliser first. |
+| Not a 404 | The page still exists and is still listed in `sitemap-pages.xml`; crawlers follow the 301 and drop the old URL. Anyone with the site's Content API key can still read it. This hides the URL, it does not make the content private. |
 
 ## 6. Site chrome
 
@@ -236,6 +253,51 @@ pnpm deploy   # zip → gate → upload → activate
 Routing changes additionally require the manual upload step in §5.
 
 To pick up new YouTube uploads, run `pnpm videos:refresh` first and commit the regenerated partial — it is not part of `zip`, `verify` or `deploy` (§3).
+
+## 10. Local mirror
+
+A disposable copy of the live site in Docker, so theme changes can be tried against real content — the actual galleries, the real post lengths, the tag mix — without deploying. `local/docker-compose.yml` runs Ghost; `scripts/local-site.mjs` fills it.
+
+```bash
+pnpm local            # up + seed if empty  → http://localhost:2368
+pnpm local:snapshot   # refresh the mirror from production (needs .env)
+pnpm local:reset      # destroy the copy and rebuild it from the snapshot
+```
+
+| Command | Action |
+| --- | --- |
+| `local` | `local:up`, then seed only if the copy is empty. |
+| `local:up` / `local:down` | Start / stop the container. |
+| `local:snapshot` | Live site → `local/snapshot/`. The only command that touches production, and it only ever reads. |
+| `local:seed` | `local/snapshot/` → local Ghost. Wipes the local content first. |
+| `local:status` | What the local copy currently holds. |
+| `local:logs` | Follow Ghost's log. |
+| `local:reset` | `down -v` (drops the content volume), up, seed. |
+
+Admin sits at `/ghost/` — **`admin@dmin.com` / `adminadmin`**, defined in `scripts/local-site.mjs`. Throwaway by construction: localhost-only, holding a copy of already-published content, and destroyed by `local:reset`. The password is not `admin` because Ghost enforces a 10-character minimum at setup.
+
+### What it reproduces, and what it cannot
+
+`local:snapshot` pulls posts, pages, tags, the owner profile, site settings and every referenced image with the Admin API key from `.env`. Image URLs are rewritten from `storage.ghost.io` to the local origin and the originals are copied into Ghost's content dir, so the copy renders offline. Ghost regenerates its `/size/wNNN/` variants from those originals on request, so they are deliberately **not** mirrored.
+
+| Gap | Why, and what to do |
+| --- | --- |
+| **Design & branding values** | Ghost returns **403** on `/custom_theme_settings/` for API-token auth — the same restriction that blocks db export and routes upload (§5, §8). Nothing readable with the key in `.env`. They live in `local/theme-settings.json`, seeded from the `config.custom` defaults; edit it to match Admin and re-seed. `about_bio` ships as an obvious placeholder because an empty value hides the whole About block. |
+| **Members, tiers, newsletters** | Not mirrored. The theme has no members UI (§6). |
+| **Private mode** | The live site is private; the copy is deliberately public, so there is no password prompt in front of every reload. |
+| **Ghost version** | Pinned in `local/docker-compose.yml`. Seeding warns when production has moved ahead. Ghost Pro often leads Docker Hub by a few days, so the warning is sometimes just a wait. |
+
+### Constraints worth knowing before changing any of this
+
+| Constraint | Detail |
+| --- | --- |
+| **Ghost's content dir must not live in the repo** | Ghost fills `content/themes/` with **symlinks** to its bundled default themes. The repo is mounted *as* the theme, so a content dir inside it becomes part of the theme: gscan fails activation with `GS030-ASSET-SYM`, and gulp's zip glob dies with `ENOENT` stat-ing a symlink that only resolves inside the container. It is a named Docker volume for this reason. |
+| **`local/` is excluded from `pnpm zip`** | `gulpfile.js` globs `**`, which excludes dotfiles but not `local/`. Without the exclusion the 14MB snapshot ships inside the theme zip. |
+| **The theme mount is read-only, and the container runs as `node`** | The image's entrypoint, started as root, runs `chown -R` across the content dir — which fails against a read-only mount and restart-loops the container. Running as `node` skips that branch. The `init` service exists to do the one thing that genuinely needs root: a fresh named volume is root-owned, and Docker creates the `themes` parent of the nested theme mount as root at start, so it must be created and chowned *before* Ghost boots. |
+| **`NODE_ENV=development` is load-bearing** | It disables Ghost's Handlebars template cache — edit a `.hbs`, refresh, see it, no restart and no upload. It is also what allows SQLite; Ghost 6 requires MySQL in production. Run `pnpm dev` alongside for CSS. |
+| **Staff 2FA is off** | Ghost 6 emails a device-verification code on staff sign-in. There is no mail transport in the container, so `security__staffDeviceVerification` is disabled — otherwise every login after the first fails, seeding included. |
+| **`routes.yaml` uploads cleanly here** | Seeding uses an owner **session**, not an API token, so the `POST` that returns 403 against production (§5) just works. The local copy therefore gets `/txt/` automatically; production still needs the manual step. |
+| **Port** | `GHOST_LOCAL_PORT` overrides `2368` for both the published port and the `url` Ghost advertises — set it to run alongside another local Ghost. It must be set for every `local:*` command in that shell, since the seeder builds its URLs from it. |
 
 ---
 

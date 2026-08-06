@@ -1,0 +1,95 @@
+# Local mirror of the live site, for testing theme changes without deploying.
+# Driven by `pnpm local:*` — see README §10.
+#
+# The Ghost version is pinned to match production. When the live site upgrades,
+# bump this tag so the local copy keeps reproducing what production renders.
+
+name: source-sande-local
+
+services:
+    # A fresh named volume is created root-owned (the image ships an empty
+    # content dir, so there is no ownership for Docker to copy). Ghost then runs
+    # as `node` and cannot populate it. This one-shot fixes that, and touches
+    # nothing but the volume — the theme mount stays read-only and root-free.
+    # `themes` is created explicitly: Docker makes the parent of the nested
+    # source-sande bind mount itself, root-owned, at container start — after any
+    # chown here. Ghost would then fail to unpack its default themes beside it.
+    init:
+        image: ghost:6.56.0
+        user: root
+        command: sh -c 'mkdir -p /var/lib/ghost/content/themes && chown -R node:node /var/lib/ghost/content'
+        volumes:
+            - ghost-content:/var/lib/ghost/content
+
+    ghost:
+        image: ghost:6.56.0
+        depends_on:
+            init:
+                condition: service_completed_successfully
+        container_name: source-sande-ghost
+        restart: unless-stopped
+        # The image's entrypoint, when it starts as root, does `chown -R` over the
+        # whole content dir before dropping to `node` — which fails hard against the
+        # read-only theme mount below and puts the container in a restart loop.
+        # Starting as `node` skips that branch, so the theme can stay read-only.
+        user: node
+        ports:
+            # Override with GHOST_LOCAL_PORT to run alongside another local Ghost.
+            # Ghost always listens on 2368 inside the container; only the published
+            # port and the url it advertises change.
+            - '${GHOST_LOCAL_PORT:-2368}:2368'
+        environment:
+            # development is what makes this useful for theme work: Ghost
+            # disables its Handlebars template cache, so an edit to a .hbs file
+            # shows up on the next page refresh with no restart and no upload.
+            # It is also what allows SQLite — Ghost 6 requires MySQL in production.
+            NODE_ENV: development
+            url: http://localhost:${GHOST_LOCAL_PORT:-2368}
+            database__client: sqlite3
+            database__connection__filename: /var/lib/ghost/content/data/ghost.db
+            database__useNullAsDefault: 'true'
+            logging__level: warn
+            privacy__useUpdateCheck: 'false'
+            # Ghost 6 emails a device-verification code on staff sign-in. There is
+            # no mail transport here, so every login after the first would fail with
+            # "Failed to send email" — including the seeder's.
+            security__staffDeviceVerification: 'false'
+        volumes:
+            # Ghost's content dir (db, images, logs) is a named volume, NOT a
+            # directory in the repo. Ghost seeds it with symlinks to its bundled
+            # default themes, and every tool that walks the theme tree — gulp's
+            # zip glob, gscan — would then trip over them. `local:reset` drops
+            # this volume to get a clean slate.
+            - ghost-content:/var/lib/ghost/content
+
+            # The mirror, read-only, copied into the content volume by the seeder.
+            - ./snapshot:/snapshot:ro
+
+            # The working tree *is* the installed theme. Read-only: Ghost only
+            # ever reads theme files, and this stops a container-side mishap
+            # from touching the repo.
+            - ../:/var/lib/ghost/content/themes/source-sande:ro
+
+            # Anonymous volumes masking host-only paths. Ghost's theme reader
+            # walks every file under a theme dir; node_modules alone is ~27k
+            # files. These make it see the theme, not the repo. Without them
+            # boot and theme activation crawl.
+            - /var/lib/ghost/content/themes/source-sande/node_modules
+            - /var/lib/ghost/content/themes/source-sande/.git
+            - /var/lib/ghost/content/themes/source-sande/dist
+            # local/ holds the 14MB snapshot; it is not theme source and Ghost
+            # has no business scanning it.
+            - /var/lib/ghost/content/themes/source-sande/local
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    "node -e \"fetch('http://localhost:2368/ghost/api/admin/site/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 30
+            start_period: 20s
+
+volumes:
+    ghost-content:

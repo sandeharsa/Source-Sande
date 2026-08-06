@@ -79,6 +79,11 @@ function zipper(done) {
             '**',
             '!node_modules', '!node_modules/**',
             '!dist', '!dist/**',
+            // The local mirror (scripts/local-site.mjs) keeps Ghost's content dir
+            // at local/data — SQLite db, mirrored images, and symlinked default
+            // themes. Shipping it would bloat the zip and fail gscan's
+            // GS030-ASSET-SYM. Dotfiles are already out; local/ is not one.
+            '!local', '!local/**',
             '!pnpm-debug.log',
             '!pnpm-lock.yaml',
             '!pnpm-workspace.yaml',

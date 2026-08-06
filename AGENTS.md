@@ -14,6 +14,9 @@ Non-obvious constraints that have already caused breakage — do not rediscover 
 - **The writing filter is duplicated in three places** — `partials/components/home-hero.hbs`, `partials/components/home-writing.hbs` and `routes.yaml`; change all three. There is no video filter any more. See README §2.
 - **`partials/components/youtube-latest.hbs` is generated — never hand-edit it.** Run `pnpm videos:refresh` and commit the result. The fetch is deliberately kept out of `pnpm zip`/`verify` so CI stays hermetic. See README §3.
 - **The theme has no members/subscribe UI.** Don't reintroduce signup forms, portal buttons, or the search toggle without also re-adding the settings they need. See README §6.
+- **Never put a Ghost content directory inside this repo.** The repo is mounted as the theme itself, and Ghost fills `content/themes/` with symlinks to its bundled themes — which breaks theme activation (`GS030-ASSET-SYM`) *and* `pnpm zip`. The local mirror keeps content in a named Docker volume. See README §10.
+- **`local/` must stay excluded from the `zip` task in `gulpfile.js`.** The glob is `**`, which skips dotfiles but not `local/`, and the snapshot is ~14MB. See README §10.
+- **`local/theme-settings.json` is the only source for Design & branding values.** They cannot be read from production — the Admin API returns 403 for token auth. See README §10.
 
 ## Scope
 
