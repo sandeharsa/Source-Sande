@@ -19,29 +19,19 @@ Renamed from `source` so it installs *alongside* the stock Source theme rather t
 
 ## 2. Content model
 
-Post segmentation is tag-driven. There is no separate content type.
+**There is no post segmentation.** Every post is writing: it appears in the homepage lead (`home-hero.hbs`), the homepage writing list (`home-writing.hbs`) and the `/txt/` archive, regardless of its tags. Tags are ordinary taxonomy — they surface as the hero's `primary_tag` badge and at `/tag/{slug}/`, and nothing more.
 
-| Tag | Post type |
-| --- | --- |
-| `photography` | Photography |
-| `video` | Video |
-| *(neither)* | Writing |
-
-Photography is no longer published as posts — the homepage grid and `/jpeg/` are galleries authored in the editor (§3). The `photography` tag stays in the writing filter so that any surviving or future photo *post* is still kept out of the writing feed.
-
-**Canonical writing filter:**
-
-```
-tag:-[photography,hash-photography]
-```
-
-Both the public (`photography`) and internal (`hash-photography`) tag forms must be excluded. This filter is duplicated in **three** places — `partials/components/home-hero.hbs`, `partials/components/home-writing.hbs` and `routes.yaml`. **All three must change together.** (This section previously claimed two; the hero copy was missed and had drifted out of sync.) Verify with:
+**There is no writing filter.** The three post queries — `partials/components/home-hero.hbs`, `partials/components/home-writing.hbs` and `routes.yaml` — are deliberately unfiltered. They still have to stay **identical to each other**: `home-writing.hbs` uses `from="2"` to skip the post the hero already shows, so any filter added to one and not the others duplicates or drops the lead post. Verify no exclusion has crept back in with:
 
 ```bash
-grep -rn "hash-photography" --include="*.hbs" --include="*.yaml" .
+grep -rn "tag:-" --include="*.hbs" --include="*.yaml" .
 ```
 
-**There is no video filter, and no `video` post type.** Video is not Ghost content: the homepage row is baked from the YouTube channel feed (§3) and there is no video archive. `video` was dropped from the writing exclusion when `/mov/` was removed — leaving it would have meant a post tagged `video` was excluded from the writing feed while having no archive to appear in, i.e. reachable only by direct URL. Audited at the time of removal: **0 posts carried `video`/`hash-video`**, so nothing changed hands.
+### History
+
+The queries previously excluded `tag:-[photography,hash-photography]`, from a plan to publish single photos as `photography`-tagged posts kept out of the writing feed. That plan was dropped — photography ships as editor-authored galleries instead (§3) — and the filter was removed on 2026-08-07 because it was silently hiding ordinary posts that happened to carry the `photography` tag. Do not reinstate it: the tag is now used as a normal topic tag, so excluding it hides real writing.
+
+A `video` tag was excluded too, and was dropped earlier when `/mov/` was removed — leaving it would have meant a post tagged `video` was excluded from the writing feed while having no archive to appear in, i.e. reachable only by direct URL. Video is not Ghost content at all: the homepage row is baked from the YouTube channel feed (§3). Audited at the time of removal: **0 posts carried `video`/`hash-video`**.
 
 ## 3. Homepage composition
 
@@ -49,8 +39,8 @@ grep -rn "hash-photography" --include="*.hbs" --include="*.yaml" .
 
 | Partial | Purpose | Query | "See all" target |
 | --- | --- | --- | --- |
-| `components/home-hero.hbs` | Lead writing post | latest 1, writing filter | — |
-| `components/home-writing.hbs` | Writing list | latest 10, writing filter | `/txt/` |
+| `components/home-hero.hbs` | Lead writing post | latest 1, unfiltered | — |
+| `components/home-writing.hbs` | Writing list | latest 10, unfiltered | `/txt/` |
 | `components/home-about.hbs` | About row — wraps the two partials below into one 50/50 grid | — | — |
 | `components/home-bio.hbs` | About block — photo, bio, link | `@custom.about_image`, `@custom.about_bio` | `/readme/` |
 | `components/home-photography.hbs` | Photography grid | content of the `home-jpeg` page | `/jpeg/` |
@@ -154,9 +144,10 @@ Do not add a `/jpeg/` or `/readme/` route — a route and a page at the same pat
 routes:
   /txt/:
     controller: channel
-    filter: 'tag:-[photography,hash-photography]'
     template: txt
 ```
+
+It carries **no filter** — every post appears in the archive, matching the homepage queries (§2).
 
 | Constraint | Detail |
 | --- | --- |

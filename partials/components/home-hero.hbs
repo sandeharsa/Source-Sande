@@ -1,8 +1,8 @@
 {{!-- The lead post. Renders as the left column of the lead row (see home.hbs),
 so it stacks vertically: meta, title, excerpt, image, reading time. The writing
-list beside it starts at post 2 — keep the filter here and in home-writing.hbs
+list beside it starts at post 2 — keep this query here and in home-writing.hbs
 in step, or the lead post shows up twice. --}}
-{{#get "posts" filter="tag:-[photography,hash-photography]" limit="1" include="authors,tags" as |hero|}}
+{{#get "posts" limit="1" include="authors,tags" as |hero|}}
     {{#foreach hero}}
         <div class="gh-home-hero">
             <a class="gh-home-hero-link" href="{{url}}">

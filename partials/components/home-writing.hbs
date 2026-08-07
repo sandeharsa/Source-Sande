@@ -1,7 +1,7 @@
 {{!-- Renders as the right column of the lead row (see home.hbs), beside the
 lead post. from="2" skips the post home-hero.hbs already shows, so the two
-filters have to stay identical. --}}
-{{#get "posts" filter="tag:-[photography,hash-photography]" limit="10" include="authors,tags" as |writing|}}
+queries have to stay identical. --}}
+{{#get "posts" limit="10" include="authors,tags" as |writing|}}
     {{#match writing.length ">" 1}}
         <div class="gh-home-writing">
             <header class="gh-home-section-header">
