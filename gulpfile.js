@@ -93,6 +93,13 @@ function zipper(done) {
             // hooks). Repo tooling, not theme source, and not a dotfile — so
             // like local/ it has to be excluded by name.
             '!supacode.json',
+            // Browser tests and whatever Playwright leaves behind (traces,
+            // error contexts). Same trap as local/ and supacode.json: none of
+            // these are dotfiles, so `**` ships them inside the theme.
+            '!test', '!test/**',
+            '!test-results', '!test-results/**',
+            '!playwright-report', '!playwright-report/**',
+            '!playwright.config.mjs',
             '!gulpfile.js'
         ]),
         zip(filename),

@@ -218,6 +218,7 @@ Dark mode is a **visitor** preference, not a site setting — it adds no entry t
 | Accent as foreground | The accent color is chosen against a light background, so a near-black accent — which is what this site uses — is invisible on `#15171a`. **Never paint `var(--ghost-accent-color)` straight onto the page background.** Use `--color-accent-fg`: it is `var(--ghost-accent-color)` in `:root` and falls back to `var(--color-primary-text)` in the light-text/dark-mode block. Current users: `.gh-content a`, `figcaption a`, `.gh-article-tag`, the plain-`blockquote` rule, and the three focus rings (`.gh-footer-email-button`, `.gh-color-scheme-toggle`, `.gh-icon-button`). The trade-off is that a site with a genuinely colorful accent loses that color on light-text surfaces; links still read as links because they keep their underline, exactly as they do in light mode where the accent already matches the body text. |
 | Accent as background | The mirror image, and the reason `--color-accent-fg` is not simply "the link color": on an accent *background* the accent is the one color guaranteed to be invisible, so `.kg-callout-card-accent a` takes `color: inherit` rather than the link color. Those cards also lose their edge when the accent is near-black on the dark palette, so §16 gives `.kg-callout-card-accent` and `.kg-btn-accent` a `--color-border` hairline on light-text surfaces. |
 | Native UI | `color-scheme` is declared alongside the palette (`light` in `:root`, `dark` in the light-text/dark-mode rule). Scrollbars, the caret, autofill and native form controls are painted by the browser and stay light without it — the newsletter input is the reachable case. |
+| Comments | Ghost's `comments-ui` renders into an iframe the theme cannot reach with CSS. On its default `auto` it picks light or dark for itself **once**, at mount, by reading the computed `color` of the element it mounts into — `.gh-comments` — and re-runs that only for a `MutationObserver` watching `class` and `style` on that same element. The class on `<html>` is invisible to it. `color-scheme.js` therefore mirrors the state onto every `.gh-comments` as `is-dark-mode`: **that class is not styled anywhere and does not need to be** — it exists to trip the observer, and the colour re-read is already correct by the time it fires. Delete it and the comments box keeps whatever scheme the page first loaded in, which shows up as a white slab at the end of every post in dark mode. `{{comments}}` also takes `mode="dark"`/`"light"`, but that is fixed at render time and cannot follow a visitor's toggle. Covered by `test/comments.spec.mjs` (§11). |
 | Label | `{{t "Toggle dark mode"}}` is deliberately absent from `locales/` for the reason given in §3 — it falls back to the English key. |
 | No JS, no switch | The button renders but does nothing, exactly like the existing burger menu. |
 
@@ -413,6 +414,33 @@ Admin sits at `/ghost/` — **`admin@dmin.com` / `adminadmin`**, defined in `scr
 | **Staff 2FA is off** | Ghost 6 emails a device-verification code on staff sign-in. There is no mail transport in the container, so `security__staffDeviceVerification` is disabled — otherwise every login after the first fails, seeding included. |
 | **`routes.yaml` uploads cleanly here** | Seeding uses an owner **session**, not an API token, so the `POST` that returns 403 against production (§5) just works. The local copy therefore gets `/txt/` automatically; production still needs the manual step. |
 | **Port** | Resolved per worktree (see above), so nothing needs setting by hand. `GHOST_LOCAL_PORT` still overrides it for both the published port and the `url` Ghost advertises; set that way it must be set for every `local:*` command in the shell, since the seeder builds its URLs from it too. |
+
+## 11. Browser tests
+
+Playwright specs in `test/`, run against this worktree's local mirror (§10). **This is how rendered behaviour gets checked — not by looking at screenshots.** gscan (§9) validates theme structure and says nothing about what the page does; these cover the parts that only exist once a browser has run the JS, applied the cascade and mounted Ghost's iframes.
+
+```bash
+pnpm local          # the mirror has to be up — the tests do not start it
+pnpm test:browser   # playwright test
+```
+
+`pnpm exec playwright test test/comments.spec.mjs` runs one file; `--headed` and `--ui` work as usual. First run on a new machine needs `pnpm exec playwright install chromium`.
+
+| File | Covers |
+| --- | --- |
+| `test/helpers.mjs` | Scheme seeding, post discovery, WCAG contrast maths. |
+| `test/color-scheme.spec.mjs` | Dark applied before first paint, the toggle and its persistence and `aria-pressed`, `color-scheme` on the dark root, body contrast in both schemes, the accent-as-foreground rules (§6.1), the accent callout hairline, the icon-button focus ring. |
+| `test/comments.spec.mjs` | Ghost's comments iframe follows the page — on first paint, across a toggle with no reload, and in the `color-scheme` the canvas behind it inherits (§6.1). |
+
+| Constraint | Detail |
+| --- | --- |
+| **The mirror must be seeded, and the tests never touch production** | `baseURL` comes from `resolveInstance()` in `scripts/local-instance.mjs`, the same resolver every `local:*` command uses, so a second worktree tests its own Ghost. `GHOST_LOCAL_URL` overrides it. There is no `webServer` block: starting Docker from a test run would hide a mirror that is down behind a two-minute timeout. |
+| **No screenshot or pixel assertions** | Every assertion reads the DOM or computed styles. Snapshot baselines would fail on font rendering across machines and, worse, would need a human to look at the diff — which is the thing these tests exist to avoid. |
+| **Nothing is pinned to a slug** | The mirror is reseeded from production, so posts come and go. The helpers discover a post from `/sitemap-posts.xml`, and `postWithContentLink` picks one that actually exercises the accent rules. |
+| **The scheme seed is one-shot** | Playwright re-runs init scripts on every navigation. A seed that wrote `localStorage` unconditionally would overwrite the visitor's choice on reload, and the persistence test would fail against a theme that is working correctly. |
+| **comments-ui is loaded from a CDN** | `test/comments.spec.mjs` needs network. It asserts on the `dark` class comments-ui puts on its own root, which is set while the widget is still loading — so it does not depend on the members API answering. |
+| **`test/`, `test-results/`, `playwright-report/` and `playwright.config.mjs` are excluded from `pnpm zip`** | Same trap as `local/` and `supacode.json` (§10): `gulpfile.js` globs `**`, which skips dotfiles but not these. |
+| **Not wired into `pnpm verify` or CI** | Both are hermetic; these need Docker, a seeded mirror and the CDN. Run them locally when touching CSS, theme JS or templates. |
 
 ---
 

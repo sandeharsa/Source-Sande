@@ -29,3 +29,6 @@ changelog.md.bk
 
 .env
 routes.local.yaml
+
+test-results/
+playwright-report/

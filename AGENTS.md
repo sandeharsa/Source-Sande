@@ -20,6 +20,8 @@ Non-obvious constraints that have already caused breakage — do not rediscover 
 - **The local mirror runs one instance per git worktree**, resolved by `scripts/local-instance.mjs` — never hardcode the port, project or container name again. Two traps live in there: `.git` is a *file* in a linked worktree, so the compose `.git` mask needs a generated override, and labelling the content volume makes Compose offer to delete it. See README §10.
 - **`local/` must stay excluded from the `zip` task in `gulpfile.js`.** The glob is `**`, which skips dotfiles but not `local/`, and the snapshot is ~14MB. See README §10.
 - **`local/theme-settings.json` is the only source for Design & branding values.** They cannot be read from production — the Admin API returns 403 for token auth. See README §10.
+- **Check rendered behaviour with `pnpm test:browser`, not with screenshots.** Playwright specs in `test/` run against the local mirror and assert on the DOM and computed styles. Write a failing spec first when fixing a rendering bug. `test/`, `test-results/`, `playwright-report/` and `playwright.config.mjs` must stay excluded from the `zip` task in `gulpfile.js`. See README §11.
+- **Ghost's comments iframe can't be styled by the theme, and it reads the scheme once.** `color-scheme.js` mirrors `is-dark-mode` onto `.gh-comments` purely to trip comments-ui's `MutationObserver`; the class is intentionally unstyled. Removing it leaves a white slab at the end of every post in dark mode. See README §6.1.
 
 ## Scope
 
@@ -34,9 +36,13 @@ pnpm install --frozen-lockfile
 pnpm dev
 pnpm verify
 pnpm zip
+pnpm local          # local Ghost mirror, needed by the browser tests
+pnpm test:browser   # Playwright specs in test/
 ```
 
 Run `pnpm verify` before opening a PR when theme files, generated assets, dependencies, or CI change. It must exit 0.
+
+Run `pnpm test:browser` when changing CSS, theme JavaScript or templates. It is not part of `pnpm verify` — it needs Docker and a seeded mirror.
 
 ## Boundaries
 

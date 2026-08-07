@@ -18,9 +18,27 @@ function colorScheme() {
         }
     };
 
+    /* Ghost's comments-ui runs in an iframe the theme cannot style. Left on its
+       default `auto`, it decides light or dark *once* at mount, by reading the
+       computed `color` of the element it was rendered into — .gh-comments — and
+       treating a light text color as a dark page. That reading is correct on
+       first paint, and it re-runs only for a MutationObserver watching `class`
+       and `style` on that same element. This class is what that observer is
+       for: without it, toggling the scheme leaves the comments box in the mode
+       the page loaded in — a white slab at the end of every post in dark mode.
+       The class name is not styled anywhere and does not need to be; the
+       computed color it re-reads is already correct by the time it fires. */
+    const syncComments = function (dark) {
+        const boxes = document.querySelectorAll('.gh-comments');
+        for (let i = 0; i < boxes.length; i++) {
+            boxes[i].classList.toggle('is-dark-mode', dark);
+        }
+    };
+
     const apply = function (dark) {
         root.classList.toggle('is-dark-mode', dark);
         toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        syncComments(dark);
     };
 
     apply(root.classList.contains('is-dark-mode'));
