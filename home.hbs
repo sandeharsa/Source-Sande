@@ -13,34 +13,32 @@
     {{!-- The three stacked blocks are reorderable from Design & branding →
     Homepage (@custom.section_order). Ghost custom settings have no reorder
     control and no list type, so the six permutations are spelled out as a
-    select and matched here. The lead row above stays pinned. --}}
+    select and matched here. "About" is the bio and the newsletter signup side
+    by side (home-about.hbs); the lead row above stays pinned. --}}
     {{#match @custom.section_order "About, Video, Photography"}}
-        {{> "components/home-bio"}}
+        {{> "components/home-about"}}
         {{> "components/home-videos"}}
         {{> "components/home-photography"}}
     {{else match @custom.section_order "Photography, About, Video"}}
         {{> "components/home-photography"}}
-        {{> "components/home-bio"}}
+        {{> "components/home-about"}}
         {{> "components/home-videos"}}
     {{else match @custom.section_order "Photography, Video, About"}}
         {{> "components/home-photography"}}
         {{> "components/home-videos"}}
-        {{> "components/home-bio"}}
+        {{> "components/home-about"}}
     {{else match @custom.section_order "Video, About, Photography"}}
         {{> "components/home-videos"}}
-        {{> "components/home-bio"}}
+        {{> "components/home-about"}}
         {{> "components/home-photography"}}
     {{else match @custom.section_order "Video, Photography, About"}}
         {{> "components/home-videos"}}
         {{> "components/home-photography"}}
-        {{> "components/home-bio"}}
+        {{> "components/home-about"}}
     {{else}}
         {{!-- "About, Photography, Video" — also the fallback if the setting is unset --}}
-        {{> "components/home-bio"}}
+        {{> "components/home-about"}}
         {{> "components/home-photography"}}
         {{> "components/home-videos"}}
     {{/match}}
-    {{!-- Pinned last, like the lead row is pinned first: it is not part of
-    @custom.section_order. --}}
-    {{> "components/home-newsletter"}}
 </main>

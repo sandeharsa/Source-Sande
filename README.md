@@ -45,18 +45,21 @@ grep -rn "hash-photography" --include="*.hbs" --include="*.yaml" .
 
 ## 3. Homepage composition
 
-`home.hbs` no longer uses the stock site header or post feed. It composes six partials:
+`home.hbs` no longer uses the stock site header or post feed. It composes seven partials:
 
 | Partial | Purpose | Query | "See all" target |
 | --- | --- | --- | --- |
 | `components/home-hero.hbs` | Lead writing post | latest 1, writing filter | — |
 | `components/home-writing.hbs` | Writing list | latest 10, writing filter | `/txt/` |
+| `components/home-about.hbs` | About row — wraps the two partials below into one 50/50 grid | — | — |
 | `components/home-bio.hbs` | About block — photo, bio, link | `@custom.about_image`, `@custom.about_bio` | `/readme/` |
 | `components/home-photography.hbs` | Photography grid | content of the `home-jpeg` page | `/jpeg/` |
 | `components/home-videos.hbs` | Video row | latest 3 YouTube uploads, baked at build time | `youtube.com/@sandeharsa` |
 | `components/home-newsletter.hbs` | Newsletter signup — heading, description, email form | `@custom.newsletter_heading`, `@custom.newsletter_description` | — |
 
 **The hero and the writing list share one row.** `home.hbs` wraps them in `section.gh-home-lead`, which owns the `gh-outer`/`gh-inner` container and splits it 1.5fr / 1fr; both partials render as bare columns and must **not** carry their own container classes. The row stacks below 900px.
+
+**The bio and the newsletter card also share one row.** `components/home-about.hbs` wraps them in `section.gh-home-about`, which owns the `gh-outer`/`gh-inner` container and splits it 50/50; like the lead row's partials, `home-bio.hbs` and `home-newsletter.hbs` render as bare columns and must **not** carry their own container classes. The grid is `repeat(auto-fit, minmax(min(100%, 480px), 1fr))` rather than a fixed pair, because **either column can be absent at runtime** — the bio until `about_bio` is set, the newsletter for a signed-in member — and the empty track has to collapse so the survivor fills the row. With both absent the wrapper would still take section spacing, so `.gh-home-about:not(:has(...))` hides it. The columns stack below ~1060px, where half the container is too narrow for the inline email field and button.
 
 Inside its column the lead post is a single stack — meta (`Latest · YYYY/MM/DD · tag`), title, excerpt, feature image, reading time. The writing list is title-left / date-right, `YYYY/MM/DD`, and shows posts 2–10 via `from="2"`, so its `{{#get}}` filter has to stay identical to the hero's or the lead post appears twice.
 
@@ -105,14 +108,14 @@ The homepage video row shows the **latest 3 uploads from `@sandeharsa`** (channe
 
 ### The newsletter form
 
-The last block on the homepage is a signup card — heading, optional description, and an email field with a `Subscribe` button. It is the **only** members UI in the theme (§6).
+The right half of the About row is a signup card — heading, optional description, and an email field with a `Subscribe` button. It is the **only** members UI in the theme (§6).
 
 | Constraint | Detail |
 | --- | --- |
-| Pinned last | Like the lead row is pinned first, the card sits outside the `@custom.section_order` match. Adding it to the ordering would take the permutation count from 6 to 24. |
+| Travels with About | The card is the right column of `components/home-about.hbs`, so it moves with the About block through `@custom.section_order` instead of being pinned last. It is still not an ordering option of its own — that would take the permutation count from 6 to 24. |
 | Guarded twice | Renders only inside `{{#if @site.members_enabled}}` and `{{#unless @member}}`. With members off Ghost injects no `members.js`, so the form would post nowhere; a signed-in member is already subscribed. |
 | Wiring | Plain Ghost members markup — `data-members-form` on the `<form>`, `data-members-email` on the input, `data-members-error` on the message. Ghost's own `members.js` (injected by `{{ghost_foot}}`) does the submit and toggles `.loading` / `.success` / `.error` on the form element. The theme ships no JS for it. |
-| Styling | Self-contained `.gh-home-newsletter-*` rules in §23.7 of `assets/css/screen.css`, not the pill-shaped `.gh-form` used by the orphaned `partials/email-subscription.hbs`. The card is a squared panel — bordered field, inset dark button — and duplicates the `.gh-form` state machine rather than inheriting it. Below 600px the field and button stack. |
+| Styling | Self-contained `.gh-home-newsletter-*` rules in §23.7 of `assets/css/screen.css`, not the pill-shaped `.gh-form` used by the orphaned `partials/email-subscription.hbs`. The card is a squared panel — bordered field, inset dark button — and duplicates the `.gh-form` state machine rather than inheriting it. It fills its column of the About row, so it is half the container above ~1060px and full width below. Below 600px the field and button stack. |
 | Placeholder | `your@email.com`, hardcoded rather than run through `{{t}}` — `locales/` is regenerated on every build (§3), so a hand-added key would not survive. |
 | Copy | Heading and description are `@custom` settings (§7). Clearing the heading falls back to `{{t "The newsletter"}}`; clearing the description drops the paragraph. |
 
@@ -189,7 +192,7 @@ The site chrome carries **no members UI**. There is no Sign in / Subscribe butto
 | Header (`components/navigation.hbs`) | Search toggle hard left, then the nav menu, site title hard right. Fixed layout class `is-right-logo`, whose grid is `auto 1fr auto`. Burger menu below 768px, where the search stays in the top row to the left of the title and the burger sits right. |
 | Footer (`components/footer.hbs`) | One bar: social links left, click-to-copy email address right (§6.2). Nothing in the middle — no signup block, no secondary nav, no "Powered by Ghost". |
 | Floating (`components/color-scheme-toggle.hbs`) | Light/dark switch, fixed bottom right on every template (§6.1). |
-| Homepage (`components/home-newsletter.hbs`) | Signup card, last block. Members-gated; see §3. |
+| Homepage (`components/home-newsletter.hbs`) | Signup card, right half of the About row. Members-gated; see §3. |
 
 `partials/search-toggle.hbs` is included as the **first** child of `.gh-navigation-inner`, so the search button is the left-most item in the header. It carries `data-ghost-search`, which Ghost's own sodo-search binds to — it needs **no `config.custom` setting**, which matters because that list is full at 20 (§7). Below 768px the nav menu collapses into the burger overlay, so the button is pinned to the top row instead: it must stay reachable with the menu closed.
 

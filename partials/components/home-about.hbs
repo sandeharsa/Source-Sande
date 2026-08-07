@@ -1,0 +1,15 @@
+{{!-- About row: the bio and the newsletter signup side by side, half the
+container each. Both partials render as bare columns, so this wrapper owns the
+container — the same arrangement as the lead row in home.hbs.
+
+Either column can be missing: the bio until @custom.about_bio is set, the
+newsletter when members are off or the reader is already signed in. The
+remaining one then fills the row, and with both missing the section collapses
+(see §22.2), so the homepage spacing does not double up. This whole row moves
+with @custom.section_order — the newsletter is no longer pinned last. --}}
+<section class="gh-home-about gh-outer">
+    <div class="gh-home-about-inner gh-inner">
+        {{> "components/home-bio"}}
+        {{> "components/home-newsletter"}}
+    </div>
+</section>

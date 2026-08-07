@@ -3345,8 +3345,26 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
 }
 
 
-/* 22.2. Bio
+/* 22.2. About row — bio and newsletter
 /* ---------------------------------------------------------- */
+
+/* Two equal columns. auto-fit rather than a fixed pair so the row also handles
+   one column on its own — the bio before @custom.about_bio is set, the
+   newsletter for a signed-in member — without a second rule: the empty track
+   collapses and the survivor takes the full width. The columns stack below
+   ~1060px, where half the container is too narrow for the inline email form. */
+.gh-home-about-inner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+    gap: clamp(32px, 4vw, 64px);
+    align-items: start;
+}
+
+/* Neither column rendered — collapse the row so the gap between the sections
+   either side of it does not double up. */
+.gh-home-about:not(:has(.gh-home-bio, .gh-home-newsletter)) {
+    display: none;
+}
 
 .gh-home-bio-content {
     display: grid;
@@ -3625,7 +3643,8 @@ body[class^="gh-font-heading"]:not(.gh-font-heading-fira-sans):not(.gh-font-head
 /* ---------------------------------------------------------- */
 
 /* A card that sits slightly above the page background rather than a fixed
-   colour, so it reads as a panel on both light and dark backgrounds. */
+   colour, so it reads as a panel on both light and dark backgrounds. It fills
+   its column of the about row (§22.2), which is half the container. */
 .gh-home-newsletter-card {
     padding: clamp(28px, 4vw, 48px);
     background-color: rgb(255 255 255 / 0.55);
