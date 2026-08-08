@@ -73,6 +73,47 @@ export async function loadComments(page, expect) {
 
 export const COMMENTS_FRAME = 'iframe[title="comments-frame"]';
 
+/**
+ * The colour actually painted at a point, in `rgb(r, g, b)` form.
+ *
+ * Computed styles cannot answer this for an iframe: every element comments-ui
+ * renders is transparent, and the box is filled by the frame's canvas, which
+ * the browser paints from the embedded document's own `color-scheme`. Asserting
+ * on the embedder's computed `color-scheme` instead looks right and proves
+ * nothing — that mistake is what let a white slab ship.
+ *
+ * The screenshot is decoded inside the page, so this stays a numeric assertion
+ * rather than an image anyone has to look at.
+ */
+export async function paintedColorAt(page, x, y) {
+    const shot = (await page.screenshot()).toString('base64');
+    return page.evaluate(
+        ([data, px, py]) =>
+            new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onerror = () => reject(new Error('Could not decode the screenshot'));
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    // Screenshots are in device pixels; the caller works in CSS pixels.
+                    const ratio = img.width / window.innerWidth;
+                    const [r, g, b] = ctx.getImageData(
+                        Math.round(px * ratio),
+                        Math.round(py * ratio),
+                        1,
+                        1
+                    ).data;
+                    resolve(`rgb(${r}, ${g}, ${b})`);
+                };
+                img.src = `data:image/png;base64,${data}`;
+            }),
+        [shot, x, y]
+    );
+}
+
 /** `rgb(r, g, b)` / `rgba(r, g, b, a)` → `[r, g, b, a]`. */
 export function parseColor(value) {
     const nums = value.match(/[\d.]+/g);

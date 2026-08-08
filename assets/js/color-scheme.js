@@ -35,13 +35,59 @@ function colorScheme() {
         }
     };
 
+    /* Getting comments-ui into dark mode is only half of it. Every element it
+       renders is transparent — the one opaque thing in that iframe is the
+       signup button — so what fills the box is the *canvas*, which the browser
+       paints from the embedded document's own `color-scheme`. A srcdoc iframe
+       starts at `normal` and does not inherit the embedder's, so the canvas
+       comes out white and the widget's white-on-transparent text lands on it
+       invisibly: a white slab with a floating button, which is the bug this
+       whole thing started as.
+
+       The frame is srcdoc, so it is same-origin and reachable. Setting the
+       scheme on its root gets the native bits right; setting the background
+       explicitly is what matches the page exactly, since the UA's dark canvas
+       (#121212 in Chrome) is not this theme's #15171a. */
+    const paintCommentsFrame = function (frame, dark) {
+        try {
+            const doc = frame.contentDocument;
+            if (!doc || !doc.documentElement) return;
+            doc.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+            doc.documentElement.style.backgroundColor =
+                getComputedStyle(document.body).backgroundColor;
+        } catch (e) {
+            /* Not same-origin after all — leave it to comments-ui */
+        }
+    };
+
+    const paintCommentsFrames = function (dark) {
+        const frames = document.querySelectorAll('.gh-comments iframe');
+        for (let i = 0; i < frames.length; i++) {
+            paintCommentsFrame(frames[i], dark);
+            /* srcdoc content can still be parsing on the first pass */
+            frames[i].addEventListener('load', function () {
+                paintCommentsFrame(this, root.classList.contains('is-dark-mode'));
+            });
+        }
+    };
+
     const apply = function (dark) {
         root.classList.toggle('is-dark-mode', dark);
         toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
         syncComments(dark);
+        paintCommentsFrames(dark);
     };
 
     apply(root.classList.contains('is-dark-mode'));
+
+    /* comments-ui mounts lazily, when the box scrolls into view, so the iframe
+       does not exist at load. Watch for it and paint it as it arrives. */
+    const box = document.querySelector('.gh-comments');
+    if (box) {
+        new MutationObserver(function () {
+            paintCommentsFrames(root.classList.contains('is-dark-mode'));
+        }).observe(box, {childList: true, subtree: true});
+    }
 
     toggle.addEventListener('click', function () {
         const dark = !root.classList.contains('is-dark-mode');

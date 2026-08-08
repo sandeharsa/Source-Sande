@@ -12,6 +12,7 @@ import {
     anyPostPath,
     clickSchemeToggle,
     loadComments,
+    paintedColorAt,
     useScheme,
 } from './helpers.mjs';
 
@@ -76,20 +77,40 @@ test.describe('comments colour scheme', () => {
         });
     }
 
-    // comments-ui leaves its iframe document transparent, so the canvas behind
-    // it is painted by the browser from the *embedder's* used color-scheme. Let
-    // that resolve light and the box is a white slab however the widget itself
-    // has decided to render.
-    test('the iframe canvas inherits the dark color-scheme', async ({page}) => {
-        await useScheme(page, 'dark');
-        await page.goto(await anyPostPath(page));
+    // Every element comments-ui renders is transparent — the only opaque thing
+    // in the frame is the signup button — so the box is filled by the iframe's
+    // canvas, which the browser paints from the *embedded* document's
+    // color-scheme. A srcdoc frame starts at `normal` and does not inherit the
+    // embedder's, so left alone the canvas is white and the widget's white text
+    // lands on it invisibly. Nothing but the painted pixel can catch this:
+    // asserting on the embedder's computed color-scheme reads `dark` and proves
+    // nothing, which is how the slab shipped in the first place.
+    for (const scheme of ['light', 'dark']) {
+        test(`the frame canvas matches the page in ${scheme} mode`, async ({page}) => {
+            await useScheme(page, scheme);
+            await page.goto(await anyPostPath(page));
+            await loadComments(page, expect);
+            await page.waitForTimeout(500);
 
-        await expect(page.locator(COMMENTS_FRAME)).toBeAttached();
-        const scheme = await page
-            .locator(COMMENTS_FRAME)
-            .evaluate((el) => getComputedStyle(el).colorScheme);
-        expect(scheme).toBe('dark');
-    });
+            const frame = page.locator(COMMENTS_FRAME);
+            await frame.scrollIntoViewIfNeeded();
+            const box = await frame.boundingBox();
+            const pageColor = await page.evaluate(
+                () => getComputedStyle(document.body).backgroundColor
+            );
+
+            // Two points well clear of the heading, button and sign-in row.
+            for (const [dx, dy] of [
+                [8, 8],
+                [8, Math.round(box.height / 2)],
+            ]) {
+                const painted = await paintedColorAt(page, box.x + dx, box.y + dy);
+                expect(painted, `frame canvas at +${dx},+${dy} should match the page`).toBe(
+                    pageColor
+                );
+            }
+        });
+    }
 
     test('the toggle marks the comments container so comments-ui re-reads it', async ({page}) => {
         await useScheme(page, 'light');
