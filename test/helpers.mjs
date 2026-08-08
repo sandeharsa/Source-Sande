@@ -58,6 +58,21 @@ export async function postWithContentLink(page) {
     throw new Error('No post in the mirror has a link in its content.');
 }
 
+/**
+ * comments-ui mounts lazily, when its container scrolls into view, and sits on
+ * a spinner until then. A test that asserts without scrolling is only ever
+ * looking at the loading state — which carries the colour-scheme class but not
+ * the rendered widget, so a bug in what a visitor actually reads would pass.
+ */
+export async function loadComments(page, expect) {
+    await page.locator('.gh-comments').scrollIntoViewIfNeeded();
+    const section = page.frameLocator(COMMENTS_FRAME).locator('section.ghost-display');
+    await expect(section).toHaveAttribute('data-loaded', 'true', {timeout: 30000});
+    return section;
+}
+
+export const COMMENTS_FRAME = 'iframe[title="comments-frame"]';
+
 /** `rgb(r, g, b)` / `rgba(r, g, b, a)` → `[r, g, b, a]`. */
 export function parseColor(value) {
     const nums = value.match(/[\d.]+/g);

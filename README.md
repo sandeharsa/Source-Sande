@@ -424,7 +424,7 @@ pnpm local          # the mirror has to be up — the tests do not start it
 pnpm test:browser   # playwright test
 ```
 
-`pnpm exec playwright test test/comments.spec.mjs` runs one file; `--headed` and `--ui` work as usual. First run on a new machine needs `pnpm exec playwright install chromium`.
+`pnpm exec playwright test test/comments.spec.mjs` runs one file, `--project=webkit` one browser; `--headed` and `--ui` work as usual. First run on a new machine needs `pnpm exec playwright install chromium webkit`.
 
 | File | Covers |
 | --- | --- |
@@ -438,7 +438,8 @@ pnpm test:browser   # playwright test
 | **No screenshot or pixel assertions** | Every assertion reads the DOM or computed styles. Snapshot baselines would fail on font rendering across machines and, worse, would need a human to look at the diff — which is the thing these tests exist to avoid. |
 | **Nothing is pinned to a slug** | The mirror is reseeded from production, so posts come and go. The helpers discover a post from `/sitemap-posts.xml`, and `postWithContentLink` picks one that actually exercises the accent rules. |
 | **The scheme seed is one-shot** | Playwright re-runs init scripts on every navigation. A seed that wrote `localStorage` unconditionally would overwrite the visitor's choice on reload, and the persistence test would fail against a theme that is working correctly. |
-| **comments-ui is loaded from a CDN** | `test/comments.spec.mjs` needs network. It asserts on the `dark` class comments-ui puts on its own root, which is set while the widget is still loading — so it does not depend on the members API answering. |
+| **Both Chromium and WebKit** | Safari is where this theme's rendering bugs actually surface — the sodo-search flash (§6) — and Ghost's embedded widgets behave differently in it, so every spec runs in both. |
+| **comments-ui is loaded from a CDN, and mounts lazily** | `test/comments.spec.mjs` needs network. More importantly the widget sits on a spinner until its container scrolls into view: **scroll it in and wait for `data-loaded="true"` before asserting.** The colour-scheme class is set on the loading state too, so a spec that skips the scroll passes while only ever having looked at the spinner — which is exactly how the first version of these tests missed what a visitor actually reads. `loadComments()` in `helpers.mjs` does both, and the assertions check the rendered heading colour, not just the class. |
 | **`test/`, `test-results/`, `playwright-report/` and `playwright.config.mjs` are excluded from `pnpm zip`** | Same trap as `local/` and `supacode.json` (§10): `gulpfile.js` globs `**`, which skips dotfiles but not these. |
 | **Not wired into `pnpm verify` or CI** | Both are hermetic; these need Docker, a seeded mirror and the CDN. Run them locally when touching CSS, theme JS or templates. |
 

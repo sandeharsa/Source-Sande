@@ -7,17 +7,29 @@
 // See assets/js/color-scheme.js and README §11.
 import {expect, test} from '@playwright/test';
 
-import {anyPostPath, clickSchemeToggle, useScheme} from './helpers.mjs';
-
-const FRAME = 'iframe[title="comments-frame"]';
+import {
+    COMMENTS_FRAME,
+    anyPostPath,
+    clickSchemeToggle,
+    loadComments,
+    useScheme,
+} from './helpers.mjs';
 
 /** comments-ui marks its own root `dark`; that class is the whole contract. */
 function commentsRoot(page) {
-    return page.frameLocator(FRAME).locator('section.ghost-display');
+    return page.frameLocator(COMMENTS_FRAME).locator('section.ghost-display');
 }
 
 async function commentsAreDark(page) {
     return commentsRoot(page).evaluate((el) => el.classList.contains('dark'));
+}
+
+/** What a visitor actually reads — the widget's own heading. */
+async function headingColor(page) {
+    return commentsRoot(page).evaluate((el) => {
+        const heading = el.querySelector('h1, h2, h3');
+        return heading && getComputedStyle(heading).color;
+    });
 }
 
 test.describe('comments colour scheme', () => {
@@ -26,9 +38,16 @@ test.describe('comments colour scheme', () => {
             await useScheme(page, scheme);
             await page.goto(await anyPostPath(page));
 
-            await expect(page.locator(FRAME)).toBeAttached();
-            await expect(commentsRoot(page)).toBeAttached();
+            // Assert on the fully rendered widget, not the spinner: the class
+            // is set before the content loads, so the loading state alone
+            // would not catch the widget rendering in the wrong palette.
+            await loadComments(page, expect);
             expect(await commentsAreDark(page)).toBe(scheme === 'dark');
+
+            const heading = await headingColor(page);
+            expect(heading, 'the widget heading should match the page palette').toBe(
+                scheme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(23, 23, 23)'
+            );
         });
     }
 
@@ -43,7 +62,7 @@ test.describe('comments colour scheme', () => {
             await useScheme(page, from);
             await page.goto(await anyPostPath(page));
 
-            await expect(commentsRoot(page)).toBeAttached();
+            await loadComments(page, expect);
             expect(await commentsAreDark(page)).toBe(from === 'dark');
 
             await clickSchemeToggle(page);
@@ -51,6 +70,9 @@ test.describe('comments colour scheme', () => {
             await expect
                 .poll(() => commentsAreDark(page), {message: `comments should be ${to}`})
                 .toBe(to === 'dark');
+            expect(await headingColor(page)).toBe(
+                to === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(23, 23, 23)'
+            );
         });
     }
 
@@ -62,8 +84,10 @@ test.describe('comments colour scheme', () => {
         await useScheme(page, 'dark');
         await page.goto(await anyPostPath(page));
 
-        await expect(page.locator(FRAME)).toBeAttached();
-        const scheme = await page.locator(FRAME).evaluate((el) => getComputedStyle(el).colorScheme);
+        await expect(page.locator(COMMENTS_FRAME)).toBeAttached();
+        const scheme = await page
+            .locator(COMMENTS_FRAME)
+            .evaluate((el) => getComputedStyle(el).colorScheme);
         expect(scheme).toBe('dark');
     });
 

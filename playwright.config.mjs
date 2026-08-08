@@ -17,5 +17,11 @@ export default defineConfig({
         baseURL,
         trace: 'retain-on-failure',
     },
-    projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}],
+    // WebKit is not optional here. Safari is where this theme's rendering bugs
+    // have actually shown up (the sodo-search flash, README §6), and Ghost's
+    // embedded widgets behave differently in it.
+    projects: [
+        {name: 'chromium', use: {...devices['Desktop Chrome']}},
+        {name: 'webkit', use: {...devices['Desktop Safari']}},
+    ],
 });
