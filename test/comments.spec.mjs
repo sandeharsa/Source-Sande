@@ -11,6 +11,7 @@ import {
     COMMENTS_FRAME,
     anyPostPath,
     clickSchemeToggle,
+    contrast,
     loadComments,
     paintedColorAt,
     useScheme,
@@ -111,6 +112,24 @@ test.describe('comments colour scheme', () => {
             }
         });
     }
+
+    // comments-ui paints its "Sign in" link with the site accent, inline. A
+    // near-black accent is exactly the case --color-accent-fg exists for in the
+    // stylesheet (§6.1) — on the dark palette it disappears into the page.
+    test('the sign-in link stays legible on the dark palette', async ({page}) => {
+        await useScheme(page, 'dark');
+        await page.goto(await anyPostPath(page));
+        await loadComments(page, expect);
+
+        const link = page.frameLocator(COMMENTS_FRAME).getByRole('button', {name: 'Sign in'});
+        await expect(link).toBeVisible();
+
+        const color = await link.evaluate((el) => getComputedStyle(el).color);
+        const background = await page.evaluate(
+            () => getComputedStyle(document.body).backgroundColor
+        );
+        expect(contrast(color, background), `${color} on ${background}`).toBeGreaterThanOrEqual(4.5);
+    });
 
     test('the toggle marks the comments container so comments-ui re-reads it', async ({page}) => {
         await useScheme(page, 'light');

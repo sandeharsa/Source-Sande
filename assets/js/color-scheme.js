@@ -48,6 +48,30 @@ function colorScheme() {
        scheme on its root gets the native bits right; setting the background
        explicitly is what matches the page exactly, since the UA's dark canvas
        (#121212 in Chrome) is not this theme's #15171a. */
+    const FRAME_STYLE_ID = 'gh-theme-comments-scheme';
+
+    /* The same rule the stylesheet applies through --color-accent-fg, enforced
+       inside the frame: never paint the accent straight onto the page
+       background. comments-ui gives its "Sign in" link the site accent — which
+       is near-black here — as an *inline* style, so only `!important` beats it.
+       The selector matches an inline `color:` and therefore not the signup
+       button, whose inline style starts `background-color:`; accent
+       backgrounds are fine and bring their own contrast. Light mode is left
+       alone: accent on white is the design. */
+    const accentFallback = function (doc, dark) {
+        let style = doc.getElementById(FRAME_STYLE_ID);
+        if (!style) {
+            style = doc.createElement('style');
+            style.id = FRAME_STYLE_ID;
+            (doc.head || doc.documentElement).appendChild(style);
+        }
+        style.textContent = dark
+            ? ':is(a, button)[style^="color:"] { color: ' +
+              getComputedStyle(document.body).color +
+              ' !important; }'
+            : '';
+    };
+
     const paintCommentsFrame = function (frame, dark) {
         try {
             const doc = frame.contentDocument;
@@ -55,6 +79,7 @@ function colorScheme() {
             doc.documentElement.style.colorScheme = dark ? 'dark' : 'light';
             doc.documentElement.style.backgroundColor =
                 getComputedStyle(document.body).backgroundColor;
+            accentFallback(doc, dark);
         } catch (e) {
             /* Not same-origin after all — leave it to comments-ui */
         }
